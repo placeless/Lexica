@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bundleid</key>
+	<string>com.lexica.dictionary</string>
+	<key>connections</key>
+	<dict>
+		<key>script-filter</key>
+		<array/>
+	</dict>
+	<key>createdby</key>
+	<string>Lexica</string>
+	<key>description</key>
+	<string>Look up words in macOS system dictionaries</string>
+	<key>disabledconnections</key>
+	<dict/>
+	<key>name</key>
+	<string>Lexica</string>
+	<key>objects</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<integer>0</integer>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>0</integer>
+				<key>argument</key>
+				<string>{query}</string>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>127</integer>
+				<key>focuseddark</key>
+				<string></string>
+				<key>focusedlight</key>
+				<string></string>
+				<key>keyword</key>
+				<string>dict</string>
+				<key>keywordassignment</key>
+				<string></string>
+				<key>outputimage</key>
+				<string></string>
+				<key>queuedelaycustom</key>
+				<integer>3</integer>
+				<key>queuedelayimmediateinit</key>
+				<false/>
+				<key>queuedelayimmediately</key>
+				<false/>
+				<key>queuesource</key>
+				<integer>0</integer>
+				<key>runningsubtext</key>
+				<string></string>
+				<key>runningtext</key>
+				<string>Searching...</string>
+				<key>runsbundle</key>
+				<string></string>
+				<key>script</key>
+				<string>./LexicaAlfred "{query}"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>subtext</key>
+				<string>Look up in macOS system dictionaries (Lexica)</string>
+				<key>text</key>
+				<string>Enter a word...</string>
+				<key>title</key>
+				<string>Look up in macOS Dictionaries</string>
+				<key>type</key>
+				<integer>0</integer>
+				<key>unfocuseddark</key>
+				<string></string>
+				<key>unfocusedlight</key>
+				<string></string>
+				<key>visualmode</key>
+				<integer>0</integer>
+				<key>visualmodetabs</key>
+				<integer>1</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>script-filter</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+	</array>
+	<key>readonlyinformation</key>
+	<dict>
+		<key>version</key>
+		<string>1.0.0</string>
+	</dict>
+	<key>uidata</key>
+	<dict>
+		<key>script-filter</key>
+		<dict>
+			<key>xpos</key>
+			<integer>100</integer>
+			<key>ypos</key>
+			<integer>100</integer>
+		</dict>
+	</dict>
+	<key>userconfigurationconfig</key>
+	<array/>
+	<key>webaddress</key>
+	<string></string>
+</dict>
+</plist>

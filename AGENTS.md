@@ -126,3 +126,38 @@ swift build -c release
 swift run lexica <word>
 swift run lexica <word> --alfred
 ```
+
+## Building the Alfred Workflow
+
+The `scripts/build-alfred-workflow.sh` script compiles the release binary, stages rules.json alongside the binary and `info.plist`, and packages everything into a distributable `.alfredworkflow` file.
+
+```
+scripts/
+  build-alfred-workflow.sh   compiles, stages, zips
+AlfredWorkflow/
+  info.plist                 workflow metadata + Script Filter definition
+  icon.png                   optional — add your own 256×256 PNG
+build/                       staging directory (gitignored)
+dist/                        final artifact (gitignored)
+```
+
+The Script Filter in the workflow invokes the bundled binary directly:
+
+```
+./LexicaAlfred "{query}"
+```
+
+The workflow keyword defaults to `dict`. Change it by editing `AlfredWorkflow/info.plist` before building.
+
+**Build:**
+
+```bash
+./scripts/build-alfred-workflow.sh
+# → dist/Lexica.alfredworkflow
+```
+
+**Test:**
+
+- The build script validates that the binary, rules.json, and info.plist are all present in the staging directory before packaging.
+- Double-click `dist/Lexica.alfredworkflow` to install it into Alfred.
+- Type `dict <word>` in Alfred to search.
