@@ -8,7 +8,7 @@ WORKFLOW_SRC="$PROJECT_DIR/AlfredWorkflow"
 STAGING_DIR="$PROJECT_DIR/build/AlfredWorkflow"
 OUTPUT_DIR="$PROJECT_DIR/dist"
 BINARY=".build/release/LexicaAlfred"
-RULES_SRC="Sources/LexicaCore/Resources/rules.json"
+RULES_SRC="config/rules.json"
 
 echo "==> Validating workflow source files"
 test -f "$WORKFLOW_SRC/info.plist" || { echo "ERROR: Missing info.plist"; exit 1; }

@@ -36,10 +36,10 @@
 |---|---|
 | `Sources/LexicaCore/DomainModel.swift` | `DictionaryEntry`, `Sense`, `Example`, `MatchKind` — canonical output types, all Codable |
 | `Sources/LexicaCore/LexicaEngine.swift` | Core engine: DCS API calls, HTML routing, both parse-mode implementations |
-| `Sources/LexicaCore/ConfigLoader.swift` | JSON config loader (user path → bundle fallback) |
+| `Sources/LexicaCore/ConfigLoader.swift` | JSON config loader |
 | `Sources/LexicaCore/RuleModel.swift` | `LexicaConfig`, `ExtractionRule`, `ParseMode` — configuration schema |
 | `Sources/LexicaCore/AlfredRenderer.swift` | Formats entries into Alfred Text View JSON with POS grouping |
-| `Sources/LexicaCore/Resources/rules.json` | Ship-with-bundle extraction rules for three dictionaries |
+| `config/rules.json` | Reference config for three dictionaries |
 | `Sources/LexicaCLI/LexicaCommand.swift` | ArgumentParser entry point |
 | `Sources/LexicaAlfred/main.swift` | Alfred Script Filter entry point |
 

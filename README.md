@@ -46,7 +46,7 @@ Workflow source lives in `AlfredWorkflow/` with the Script Filter definition in 
 
 ## Configuration
 
-Extraction rules are loaded from `~/.config/lexica/rules.json` (user override) or `Sources/LexicaCore/Resources/rules.json` (bundle default). Each entry maps a dictionary name — as shown in macOS Dictionary.app — to a set of CSS selectors or scan rules for extracting senses, parts of speech, examples, and conjugations.
+Extraction rules are loaded from `~/.config/lexica/rules.json` (user override). Each entry maps a dictionary name — as shown in macOS Dictionary.app — to a set of CSS selectors or scan rules for extracting senses, parts of speech, examples, and conjugations.
 
 Three dictionaries are currently configured:
 

@@ -15,8 +15,7 @@ let package = Package(
     targets: [
         .target(
             name: "LexicaCore",
-            dependencies: ["SwiftSoup"],
-            resources: [.process("Resources/rules.json")]
+            dependencies: ["SwiftSoup"]
         ),
         .executableTarget(
             name: "LexicaCLI",
