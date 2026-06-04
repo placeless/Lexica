@@ -1,0 +1,38 @@
+{
+  "dictionaries": {
+    "牛津英汉汉英词典": {
+      "parseMode": "css",
+      "headwordSelector": ".hw",
+      "senseContainer": ".semb",
+      "fallbackSenseContainer": ".gramb",
+      "posSelector": ".ps, .gramb > .x_xdh",
+      "definitionSelector": ".trg",
+      "exampleContainer": ".exg",
+      "exampleSourceSelector": ".ex",
+      "exampleTargetSelector": ".trans",
+      "nodesToRemove": ".prx, .infg, .xrg, .reg, .x_xdh, .gp, .ind, audio, .co, .ty_pinyin"
+    },
+    "柯林斯高阶英汉双解学习词典": {
+      "parseMode": "css",
+      "headwordSelector": ".word_key",
+      "senseContainer": ".collins_en_cn.example",
+      "posSelector": ".st",
+      "definitionSelector": ".caption, .def_cn",
+      "exampleContainer": "ul li",
+      "exampleSourceSelector": "p:first-child",
+      "exampleTargetSelector": "p:last-child",
+      "nodesToRemove": ".pron, .word-frequency-img, .tips_box, .lbl, .form_inflected, audio, .st"
+    },
+    "Español-Chino": {
+      "parseMode": "sequential",
+      "headwordSelector": "hw",
+      "senseContainer": "exp",
+      "posSelector": "type",
+      "definitionSelector": "def",
+      "exampleContainer": "sample",
+      "exampleSourceSelector": "sl",
+      "exampleTargetSelector": "cn",
+      "nodesToRemove": ".nav-links, audio, .conj-section"
+    }
+  }
+}
