@@ -1,10 +1,8 @@
 import Foundation
 
-// MARK: - 外置提取规则模型 (Configuration Driven)
-
 public enum ParseMode: String, Codable {
-    case css        // 默认：CSS 选择器模式（牛津、柯林斯）
-    case sequential // 顺序扫描模式（西语词典平级兄弟节点结构）
+    case css
+    case sequential
 }
 
 public struct LexicaConfig: Codable {
@@ -13,15 +11,32 @@ public struct LexicaConfig: Codable {
 }
 
 public struct ExtractionRule: Codable {
-    public let parseMode: ParseMode?          // nil 时默认 .css
+    public let parseMode: ParseMode?
+    public let headwordSelector: String?
+    public let conjugationTableSelector: String?
+    public let css: CSSRule?
+    public let sequential: SequentialRule?
+}
+
+public struct CSSRule: Codable {
     public let senseContainer: String
     public let posSelector: String
     public let definitionSelector: String
     public let exampleContainer: String?
     public let exampleSourceSelector: String?
     public let exampleTargetSelector: String?
-    public let conjugationTableSelector: String?
     public let nodesToRemove: String?
     public let fallbackSenseContainer: String?
-    public let headwordSelector: String?
+}
+
+public struct SequentialRule: Codable {
+    public let rootSelector: String?
+    public let scanDirectChildrenOnly: Bool?
+    public let posNodeSelector: String
+    public let definitionNodeSelector: String
+    public let exampleNodeSelector: String?
+    public let exampleSourceSelector: String?
+    public let exampleTargetSelector: String?
+    public let definitionNodesToRemove: String?
+    public let ignoreNodeSelector: String?
 }

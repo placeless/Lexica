@@ -8,6 +8,10 @@ let package = Package(
     platforms: [
         .macOS(.v14)
     ],
+    products: [
+        .executable(name: "lexica", targets: ["LexicaCLI"]),
+        .executable(name: "LexicaAlfred", targets: ["LexicaAlfred"])
+    ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.0"),
         .package(url: "https://github.com/scinfu/SwiftSoup.git", from: "2.13.0")

@@ -22,16 +22,16 @@ struct LexicaCommand: ParsableCommand {
         let lexicaConfig: LexicaConfig
 
         if let customConfig = config {
-            // --config 显式指定路径，保持原有行为
             let url = URL(fileURLWithPath: customConfig)
             guard FileManager.default.fileExists(atPath: url.path) else {
                 print("❌ Rules file not found at: \(url.path)")
                 throw ExitCode.failure
             }
-            let data = try Data(contentsOf: url)
-            lexicaConfig = try JSONDecoder().decode(LexicaConfig.self, from: data)
+            lexicaConfig = try ConfigLoader.load(from: url)
         } else {
-            lexicaConfig = try ConfigLoader.load()
+            let projectConfig = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+                .appendingPathComponent("config/rules.json")
+            lexicaConfig = try ConfigLoader.loadDefault(additionalSearchURLs: [projectConfig])
         }
 
         if !alfred {
