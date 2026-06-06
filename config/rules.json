@@ -6,7 +6,7 @@
       "blocks": {
         "senses": {
           "kind": "sense",
-          "select": ".semb",
+          "select": ".entry > .gramb > .semb, body > .gramb > .semb",
           "remove": [
             ".prx",
             ".infg",
@@ -22,6 +22,7 @@
           "fields": {
             "pos": [
               "self .ps",
+              "closest(.gramb) .ps",
               "closest(.gramb) .x_xdh"
             ],
             "definition": "self .trg",
@@ -49,6 +50,62 @@
                   "select": ".exg",
                   "fields": {
                     "text": "self .ex",
+                    "translation": "self .trans"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "phrasalVerbs": {
+          "kind": "phrase",
+          "select": ".pvsec",
+          "remove": [
+            ".prx",
+            ".infg",
+            ".x_xdh",
+            ".reg",
+            ".gp",
+            ".ind",
+            "audio",
+            ".co",
+            ".ty_pinyin"
+          ],
+          "fields": {
+            "text": "self .pvg"
+          },
+          "blocks": {
+            "senses": {
+              "kind": "sense",
+              "select": ".semb",
+              "remove": [
+                ".prx",
+                ".infg",
+                ".reg",
+                ".gp",
+                ".ind",
+                "audio",
+                ".co",
+                ".ty_pinyin"
+              ],
+              "fields": {
+                "pos": [
+                  "self .ps",
+                  "closest(.gramb) .ps",
+                  "closest(.gramb) .x_xdh"
+                ],
+                "definition": "self .trg",
+                "usage": "self .reg, .lbl, .ind"
+              },
+              "blocks": {
+                "examples": {
+                  "kind": "example",
+                  "select": ".exg",
+                  "fields": {
+                    "text": [
+                      "self .ex",
+                      "self .con"
+                    ],
                     "translation": "self .trans"
                   }
                 }

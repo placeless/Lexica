@@ -44,7 +44,7 @@
 | `Sources/lexica/LexicaCommand.swift` | ArgumentParser entry point |
 | `Sources/LexicaAlfred/main.swift` | Alfred Script Filter entry point |
 
-All products share the same default config loading path in `ConfigLoader`: `./rules.json`, executable-adjacent `rules.json`, then repo-style `config/rules.json` form the base, and `~/.config/lexica/rules.json` overrides matching dictionary keys while preserving unmentioned base dictionaries. Explicit `--config` paths are full replacements.
+All products share the same default config loading path in `ConfigLoader`: executable-adjacent `rules.json` is the bundled base, and `~/.config/lexica/rules.json` overrides matching dictionary keys while preserving unmentioned base dictionaries. If the bundled file is missing, the user config can load as a complete config. Explicit `--config` paths are full replacements and bypass default loading.
 
 ## Parse Modes
 
@@ -95,6 +95,7 @@ JSON encoder / AlfredRenderer → stdout
 
 | Script | What it does |
 |---|---|
+| `scripts/config_tool.py` | Main offline config tool: lists samples, inventories tags/classes, inspects selectors, extracts dump samples, and checks rule selector coverage. |
 | `scripts/dump_dicts.swift` | Runs a hardcoded word list through all system dictionaries, dumps raw HTML as JSON. Used to capture test fixtures. |
 | `scripts/analyze_entries.py` | Scans `data/html_samples/`, prints unique CSS class/tag combos per word/dictionary pair. Essential for reverse-engineering selectors. |
 | `scripts/analyze_dump.py` | Reads `data/dict_dump.json` and helps inspect the raw dump structure. |
@@ -109,6 +110,14 @@ The Swift test target currently contains a placeholder, and `LexicaFixtureCheck`
 
 ## Common Workflows
 
+**Improve extraction rules**
+
+1. Capture samples with `swift scripts/debug_entry.swift apple make correr`.
+2. Inspect samples with `uv run scripts/config_tool.py samples`, `inventory`, and `inspect`.
+3. Measure current selector coverage with `uv run scripts/config_tool.py check-rules --rules config/rules.json`.
+4. Edit `config/rules.json`.
+5. Validate with `swift run LexicaFixtureCheck` and `swift run lexica <word> --config config/rules.json`.
+
 **Add a new dictionary**
 
 1. `swift scripts/dump_dicts.swift` — capture raw HTML for sample words.
@@ -116,7 +125,7 @@ The Swift test target currently contains a placeholder, and `LexicaFixtureCheck`
 3. `python3 scripts/analyze_entries.py` — inspect the HTML structure.
 4. Add an `ExtractionRule` to `rules.json`.
 5. `swift run LexicaFixtureCheck` — check static parser behavior.
-6. `swift run lexica <word>` — test live extraction.
+6. `swift run lexica <word> --config config/rules.json` — test live extraction.
 
 **Build for release**
 
@@ -127,8 +136,8 @@ swift build -c release
 **Run locally**
 
 ```bash
-swift run lexica <word>
-swift run lexica <word> --alfred
+swift run lexica <word> --config config/rules.json
+swift run lexica <word> --config config/rules.json --alfred
 ```
 
 ## Building the Alfred Workflow

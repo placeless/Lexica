@@ -26,7 +26,7 @@ public struct ConfigLoader {
     }
 
     public static func load() throws -> LexicaConfig {
-        try loadDefault()
+        try loadDefault(executablePath: CommandLine.arguments.first)
     }
 
     public static func load(from url: URL) throws -> LexicaConfig {
@@ -42,56 +42,41 @@ public struct ConfigLoader {
     }
 
     public static func loadDefault(
-        currentDirectoryPath: String = FileManager.default.currentDirectoryPath,
         executablePath: String? = nil
     ) throws -> LexicaConfig {
         try loadDefault(
-            additionalSearchURLs: defaultBaseConfigURLs(
-                currentDirectoryPath: currentDirectoryPath,
-                executablePath: executablePath
-            ),
+            bundledConfigURL: defaultBundledConfigURL(executablePath: executablePath),
             userConfigURL: userConfigURL
         )
     }
 
-    public static func loadDefault(additionalSearchURLs: [URL] = [], userConfigURL: URL) throws -> LexicaConfig {
-        let baseConfig = try loadFirstExisting(from: additionalSearchURLs)
-
-        guard FileManager.default.fileExists(atPath: userConfigURL.path) else {
-            return baseConfig
-        }
-
-        let userConfig = try load(from: userConfigURL)
-        return baseConfig.merging(userConfig)
-    }
-
-    public static func defaultBaseConfigURLs(currentDirectoryPath: String, executablePath: String?) -> [URL] {
-        var urls = [
-            URL(fileURLWithPath: currentDirectoryPath)
-                .appendingPathComponent("rules.json")
-        ]
-
-        if let executablePath {
-            urls.append(
-                URL(fileURLWithPath: executablePath)
-                    .deletingLastPathComponent()
-                    .appendingPathComponent("rules.json")
-            )
-        }
-
-        urls.append(
-            URL(fileURLWithPath: currentDirectoryPath)
-                .appendingPathComponent("config/rules.json")
-        )
-
-        return urls
-    }
-
-    private static func loadFirstExisting(from urls: [URL]) throws -> LexicaConfig {
-        for url in urls where FileManager.default.fileExists(atPath: url.path) {
+    public static func loadDefault(bundledConfigURL: URL?, userConfigURL: URL) throws -> LexicaConfig {
+        let bundledConfig = try bundledConfigURL.flatMap { url -> LexicaConfig? in
+            guard FileManager.default.fileExists(atPath: url.path) else { return nil }
             return try load(from: url)
         }
-        throw ConfigError.notFound
+
+        let userConfig = try FileManager.default.fileExists(atPath: userConfigURL.path)
+            ? load(from: userConfigURL)
+            : nil
+
+        switch (bundledConfig, userConfig) {
+        case let (base?, override?):
+            return base.merging(override)
+        case let (base?, nil):
+            return base
+        case let (nil, override?):
+            return override
+        case (nil, nil):
+            throw ConfigError.notFound
+        }
+    }
+
+    public static func defaultBundledConfigURL(executablePath: String?) -> URL? {
+        guard let executablePath else { return nil }
+        return URL(fileURLWithPath: executablePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("rules.json")
     }
 
     private static func isLikelyOldSchema(_ data: Data) -> Bool {

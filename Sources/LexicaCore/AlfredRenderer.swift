@@ -118,6 +118,7 @@ public struct AlfredRenderer {
                     }
                 }
 
+                appendTopLevelPhrases(from: entry, to: &lines)
                 lines.append("---")
             }
         }
@@ -167,6 +168,80 @@ public struct AlfredRenderer {
             }
             appendExamples(from: phrase, to: &lines, indent: "    ")
         }
+    }
+
+    private static func appendTopLevelPhrases(from entry: DictionaryEntry, to lines: inout [String]) {
+        let phrases = entry.blocks.filter { $0.kind == "phrase" }
+        guard !phrases.isEmpty else { return }
+
+        lines.append("#### Phrasal verbs")
+        lines.append("")
+
+        for phrase in phrases {
+            guard let text = phrase.firstValue(for: "text"), !text.isEmpty else { continue }
+            let firstPos = phrase.childBlocks(kind: "sense").first?.firstValue(for: "pos")
+            var heading = "**\(text)**"
+            if let firstPos, !firstPos.isEmpty {
+                heading += " · *\(firstPos)*"
+            }
+            lines.append(heading)
+
+            if let definition = phrase.firstValue(for: "definition"), !definition.isEmpty {
+                lines.append(definition)
+            }
+
+            appendFlatExamples(from: phrase, to: &lines)
+            appendPhraseSenses(from: phrase, to: &lines)
+            lines.append("")
+        }
+    }
+
+    private static func appendPhraseSenses(from phrase: ExtractedBlock, to lines: inout [String]) {
+        let senses = phrase.childBlocks(kind: "sense")
+        var visibleIndex = 1
+
+        for sense in senses {
+            let examples = sense.childBlocks(kind: "example")
+            let explicitDefinition = sense.firstValue(for: "definition") ?? sense.firstValue(for: "text")
+            let promotedDefinition = explicitDefinition == nil
+                ? examples.first.map(exampleLine)
+                : nil
+            let definition = explicitDefinition ?? promotedDefinition
+            let examplesToRender = promotedDefinition == nil
+                ? examples
+                : Array(examples.dropFirst())
+
+            if let definition, !definition.isEmpty {
+                lines.append("\(visibleIndex). \(definition)")
+                visibleIndex += 1
+            }
+            appendNestedExamples(examplesToRender, to: &lines)
+        }
+    }
+
+    private static func appendFlatExamples(from block: ExtractedBlock, to lines: inout [String]) {
+        for example in block.childBlocks(kind: "example") {
+            lines.append("- \(exampleLine(example))")
+        }
+        if !block.childBlocks(kind: "example").isEmpty {
+            lines.append("")
+        }
+    }
+
+    private static func appendNestedExamples(_ examples: [ExtractedBlock], to lines: inout [String]) {
+        for example in examples {
+            lines.append("    - \(exampleLine(example))")
+        }
+    }
+
+    private static func exampleLine(_ example: ExtractedBlock) -> String {
+        guard let text = example.firstValue(for: "text"), !text.isEmpty else { return "" }
+
+        var line = text
+        if let translation = example.firstValue(for: "translation"), !translation.isEmpty {
+            line += " " + translation
+        }
+        return line
     }
 
     private static func buildFooter(entries: [DictionaryEntry]) -> String {

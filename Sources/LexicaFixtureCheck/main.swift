@@ -25,7 +25,7 @@ let oxfordHTML = """
   <body>
     <span class="hw">make</span>
     <div class="gramb">
-      <span class="x_xdh">verb</span>
+      <span class="x_xdh"><span class="ps">verb</span><span class="infg">past tense made</span></span>
       <div class="semb">
         <span class="trg">to create something</span>
         <div class="exg"><span class="ex">She made a cake.</span><span class="trans">她做了一个蛋糕。</span></div>
@@ -37,6 +37,16 @@ let oxfordHTML = """
       </div>
       <div class="semb">
         <span class="trg">to cause something to happen</span>
+      </div>
+    </div>
+    <div class="pvsec">
+      <span class="pvg"><span class="pv">make after</span></span>
+      <div class="gramb">
+        <span class="x_xdh"><span class="ps">transitive verb</span><span class="infg">past tense made</span></span>
+        <div class="semb">
+          <span class="trg">to chase someone</span>
+          <div class="exg"><span class="ex">He made after them.</span><span class="trans">他追赶他们。</span></div>
+        </div>
       </div>
     </div>
     <div class="gramb">
@@ -54,8 +64,12 @@ check(oxfordSenses.count == 3, "Oxford should extract three senses")
 check(oxfordSenses[0].firstValue(for: "pos") == "verb", "Oxford first sense should inherit verb POS")
 check(oxfordSenses[1].firstValue(for: "pos") == "verb", "Oxford second sense should inherit verb POS")
 check(oxfordSenses[2].firstValue(for: "pos") == "noun", "Oxford noun sense should inherit nearest noun POS")
+check(oxfordSenses[0].firstValue(for: "pos")?.contains("made") == false, "Oxford inherited POS should hide inflection text")
 check(oxfordSenses[0].childBlocks(kind: "phrase").first?.firstValue(for: "text") == "make up", "Oxford should extract phrase text")
 check(oxfordSenses[0].childBlocks(kind: "phrase").first?.childBlocks(kind: "example").first?.firstValue(for: "translation") == "他编造了这件事。", "Oxford phrase should extract nested example")
+let oxfordPhrasalVerb = oxfordEntry.blocks.filter { $0.kind == "phrase" }.first { $0.firstValue(for: "text") == "make after" }
+check(oxfordPhrasalVerb?.childBlocks(kind: "sense").first?.firstValue(for: "pos") == "transitive verb", "Oxford phrasal verb should extract nested POS without inflection")
+check(oxfordPhrasalVerb?.childBlocks(kind: "sense").first?.childBlocks(kind: "example").first?.firstValue(for: "translation") == "他追赶他们。", "Oxford phrasal verb should extract nested examples")
 
 let collinsRule = config.dictionaries["柯林斯高阶英汉双解学习词典"]!
 let collinsHTML = """
@@ -206,7 +220,7 @@ try baseRules.write(to: baseConfigURL, atomically: true, encoding: .utf8)
 try userRules.write(to: userConfigURL, atomically: true, encoding: .utf8)
 
 let layeredConfig = try ConfigLoader.loadDefault(
-    additionalSearchURLs: [baseConfigURL],
+    bundledConfigURL: baseConfigURL,
     userConfigURL: userConfigURL
 )
 check(layeredConfig.dictionaries.count == 2, "Partial user config should preserve base dictionaries")
@@ -215,19 +229,21 @@ check(layeredConfig.dictionaries["Collins"]?.headword == ".collins", "Base dicti
 check(layeredConfig.fallback?.blocks?["items"]?.fields?["definition"]?.sources == ["self .user-fallback"], "User fallback should override base fallback")
 
 let baseOnlyConfig = try ConfigLoader.loadDefault(
-    additionalSearchURLs: [baseConfigURL],
+    bundledConfigURL: baseConfigURL,
     userConfigURL: overrideDir.appendingPathComponent("missing-user-rules.json")
 )
-check(baseOnlyConfig.dictionaries.count == 2, "Missing user config should load base config unchanged")
+check(baseOnlyConfig.dictionaries.count == 2, "Missing user config should load bundled config unchanged")
 
-let sharedURLs = ConfigLoader.defaultBaseConfigURLs(
-    currentDirectoryPath: "/project",
+let userOnlyConfig = try ConfigLoader.loadDefault(
+    bundledConfigURL: overrideDir.appendingPathComponent("missing-bundled-rules.json"),
+    userConfigURL: userConfigURL
+)
+check(userOnlyConfig.dictionaries.count == 1, "User config should load when bundled config is missing")
+check(userOnlyConfig.dictionaries["Oxford"]?.headword == ".user", "User-only config should be usable as a complete config")
+
+let bundledURL = ConfigLoader.defaultBundledConfigURL(
     executablePath: "/project/.build/release/lexica"
-).map(\.path)
-check(sharedURLs == [
-    "/project/rules.json",
-    "/project/.build/release/rules.json",
-    "/project/config/rules.json"
-], "All products should share the same default base config search order")
+)?.path
+check(bundledURL == "/project/.build/release/rules.json", "Bundled config should be looked up beside the executable")
 
 print("Fixture checks passed.")
