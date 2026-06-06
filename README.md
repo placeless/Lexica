@@ -7,7 +7,7 @@ A data-driven dictionary extraction tool that taps into macOS's built-in Diction
 1. You provide a word via the command line.
 2. Lexica calls macOS's private DCS\* Core Services APIs to look up the word in all active system dictionaries.
 3. The raw HTML returned by each dictionary is parsed with [SwiftSoup](https://github.com/scinfu/SwiftSoup), guided by per-dictionary extraction rules defined in `rules.json`.
-4. Results are merged across dictionaries and output as pretty-printed JSON (default) or Alfred-compatible JSON (`--alfred`).
+4. Exact duplicate records are removed. The default output preserves parsed records as pretty-printed JSON, while Alfred output groups records for display.
 
 ## Requirements
 

@@ -92,33 +92,19 @@ public struct AlfredRenderer {
             lines.append("🗞️ **\(dictName)**")
             lines.append("")
 
-            for entry in dictEntries {
-                lines.append("### \(entry.word)")
+            for group in groupContiguousEntriesByWord(dictEntries) {
+                lines.append("### \(group.word)")
                 lines.append("")
 
-                let senses = entry.blocks.filter { $0.kind == "sense" }
-                let posGroups = groupByPos(senses)
-
-                for group in posGroups {
-                    if let pos = group.pos, !pos.isEmpty {
-                        lines.append("***\(pos)***")
+                for (index, entry) in group.entries.enumerated() {
+                    let previousEntry = index > 0 ? group.entries[index - 1] : nil
+                    if previousEntry?.hasRenderableContent == true, entry.hasRenderableContent {
+                        lines.append("***")
                         lines.append("")
                     }
-
-                    for (i, sense) in group.senses.enumerated() {
-                        let bullet = "\(i + 1)."
-                        let definition = sense.firstValue(for: "definition") ?? sense.firstValue(for: "text")
-                        if let definition, !definition.isEmpty {
-                            lines.append("\(bullet) \(definition)")
-                        }
-
-                        appendExamples(from: sense, to: &lines, indent: "  ")
-                        appendPhrases(from: sense, to: &lines)
-                        lines.append("")
-                    }
+                    appendEntryBody(entry, to: &lines)
                 }
 
-                appendTopLevelPhrases(from: entry, to: &lines)
                 lines.append("---")
             }
         }
@@ -131,6 +117,51 @@ public struct AlfredRenderer {
     private struct PosGroup {
         let pos: String?
         var senses: [ExtractedBlock]
+    }
+
+    private struct HeadwordGroup {
+        let word: String
+        var entries: [DictionaryEntry]
+    }
+
+    private static func groupContiguousEntriesByWord(_ entries: [DictionaryEntry]) -> [HeadwordGroup] {
+        var groups: [HeadwordGroup] = []
+
+        for entry in entries {
+            if let last = groups.last, last.word == entry.word {
+                groups[groups.count - 1].entries.append(entry)
+            } else {
+                groups.append(HeadwordGroup(word: entry.word, entries: [entry]))
+            }
+        }
+
+        return groups
+    }
+
+    private static func appendEntryBody(_ entry: DictionaryEntry, to lines: inout [String]) {
+        let senses = entry.blocks.filter { $0.kind == "sense" }
+        let posGroups = groupByPos(senses)
+
+        for group in posGroups {
+            if let pos = group.pos, !pos.isEmpty {
+                lines.append("***\(pos)***")
+                lines.append("")
+            }
+
+            for (i, sense) in group.senses.enumerated() {
+                let bullet = "\(i + 1)."
+                let definition = sense.firstValue(for: "definition") ?? sense.firstValue(for: "text")
+                if let definition, !definition.isEmpty {
+                    lines.append("\(bullet) \(definition)")
+                }
+
+                appendExamples(from: sense, to: &lines)
+                appendPhrases(from: sense, to: &lines)
+                lines.append("")
+            }
+        }
+
+        appendTopLevelPhrases(from: entry, to: &lines)
     }
 
     private static func groupByPos(_ senses: [ExtractedBlock]) -> [PosGroup] {
@@ -146,7 +177,7 @@ public struct AlfredRenderer {
         return groups
     }
 
-    private static func appendExamples(from block: ExtractedBlock, to lines: inout [String], indent: String) {
+    private static func appendExamples(from block: ExtractedBlock, to lines: inout [String]) {
         for example in block.childBlocks(kind: "example") {
             guard let text = example.firstValue(for: "text"), !text.isEmpty else { continue }
 
@@ -154,7 +185,7 @@ public struct AlfredRenderer {
             if let translation = example.firstValue(for: "translation"), !translation.isEmpty {
                 line += " " + translation
             }
-            lines.append("\(indent)- \(line)")
+            lines.append("- \(line)")
         }
     }
 
@@ -162,11 +193,11 @@ public struct AlfredRenderer {
         for phrase in block.childBlocks(kind: "phrase") {
             guard let text = phrase.firstValue(for: "text"), !text.isEmpty else { continue }
 
-            lines.append("  ◆ \(text)")
+            lines.append("◆ \(text)")
             if let definition = phrase.firstValue(for: "definition"), !definition.isEmpty {
-                lines.append("    \(definition)")
+                lines.append(definition)
             }
-            appendExamples(from: phrase, to: &lines, indent: "    ")
+            appendExamples(from: phrase, to: &lines)
         }
     }
 
@@ -230,7 +261,7 @@ public struct AlfredRenderer {
 
     private static func appendNestedExamples(_ examples: [ExtractedBlock], to lines: inout [String]) {
         for example in examples {
-            lines.append("    - \(exampleLine(example))")
+            lines.append("- \(exampleLine(example))")
         }
     }
 
@@ -263,5 +294,18 @@ extension Array where Element: Equatable {
     func removingDuplicates() -> [Element] {
         var seen: [Element] = []
         return filter { seen.contains($0) ? false : (seen.append($0), true).1 }
+    }
+}
+
+private extension DictionaryEntry {
+    var hasRenderableContent: Bool {
+        blocks.contains { block in
+            switch block.kind {
+            case "sense", "phrase":
+                return !block.fields.isEmpty || !block.blocks.isEmpty
+            default:
+                return false
+            }
+        }
     }
 }

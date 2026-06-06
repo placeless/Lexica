@@ -40,6 +40,10 @@ The parser is data-driven by `config/rules.json`. Each dictionary name maps to a
 - `sequential`: for flat streams of sibling elements where meaning comes from
   the order of tags, such as `<type>`, `<exp>`, and `<sample>`.
 
+Each `DictionaryEntry` represents one parsed Dictionary Services record. The
+engine removes exact duplicate records but does not merge distinct same-headword
+records; Alfred groups those records visually at render time.
+
 ## Shared Rule Shape
 
 Every dictionary rule can use these top-level keys:

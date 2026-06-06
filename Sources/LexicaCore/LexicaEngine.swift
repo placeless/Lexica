@@ -27,7 +27,7 @@ public class LexicaEngine {
     private let config: LexicaConfig
     private let options: SearchOptions
     private let parser = EntryParser()
-    private let merger = EntryMerger()
+    private let deduper = EntryDeduper()
 
     public init(config: LexicaConfig, options: SearchOptions = SearchOptions()) {
         self.config = config
@@ -84,6 +84,6 @@ public class LexicaEngine {
             }
         }
 
-        return merger.merge(results)
+        return deduper.dedupe(results)
     }
 }

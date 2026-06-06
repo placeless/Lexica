@@ -179,10 +179,104 @@ struct AlfredRendererTests {
         #expect(error.response == "No rules")
         #expect(error.footer == "Config")
     }
+
+    @Test func rendererGroupsSameHeadwordEntriesWithoutDroppingDistinctRecords() throws {
+        let first = DictionaryEntry(
+            word: "lead",
+            dictionaryName: "Fixture",
+            blocks: [
+                ExtractedBlock(kind: "sense", fields: ["pos": ["noun"], "definition": ["a metal"]])
+            ]
+        )
+        let second = DictionaryEntry(
+            word: "lead",
+            dictionaryName: "Fixture",
+            blocks: [
+                ExtractedBlock(kind: "sense", fields: ["pos": ["verb"], "definition": ["to guide"]])
+            ]
+        )
+
+        let payload = try decodeAlfred(AlfredRenderer.buildJSON(query: "lead", entries: [first, second]))
+
+        #expect(payload.response.components(separatedBy: "### lead").count - 1 == 1)
+        #expect(payload.response.contains("a metal"))
+        #expect(payload.response.contains("to guide"))
+        #expect(payload.response.contains("\n***\n"))
+        #expect(payload.footer == "Found: 2 exact matches")
+    }
+
+    @Test func rendererSeparatesSameHeadwordRecordsOnlyWhenBothHaveContent() throws {
+        let emptyRecord = DictionaryEntry(word: "lead", dictionaryName: "Fixture", blocks: [])
+        let visibleRecord = DictionaryEntry(
+            word: "lead",
+            dictionaryName: "Fixture",
+            blocks: [
+                ExtractedBlock(kind: "sense", fields: ["definition": ["to guide"]])
+            ]
+        )
+
+        let payload = try decodeAlfred(AlfredRenderer.buildJSON(query: "lead", entries: [emptyRecord, visibleRecord]))
+
+        #expect(payload.response.components(separatedBy: "### lead").count - 1 == 1)
+        #expect(payload.response.contains("to guide"))
+        #expect(!payload.response.contains("\n***\n"))
+        #expect(payload.footer == "Found: 2 exact matches")
+    }
+
+    @Test func rendererUsesAlfredSafeExampleBullets() throws {
+        let entry = DictionaryEntry(
+            word: "Renaissance",
+            dictionaryName: "Fixture",
+            blocks: [
+                ExtractedBlock(
+                    kind: "sense",
+                    fields: ["pos": ["proper noun"]],
+                    blocks: [
+                        ExtractedBlock(kind: "example", fields: ["text": ["the Renaissance"], "translation": ["文艺复兴"]]),
+                        ExtractedBlock(kind: "example", fields: ["text": ["Renaissance art"], "translation": ["文艺复兴时期的艺术"]])
+                    ]
+                )
+            ]
+        )
+
+        let payload = try decodeAlfred(AlfredRenderer.buildJSON(query: "renaissance", entries: [entry]))
+
+        #expect(payload.response.contains("\n- the Renaissance 文艺复兴\n"))
+        #expect(payload.response.contains("\n- Renaissance art 文艺复兴时期的艺术\n"))
+        #expect(!payload.response.contains("\n  - the Renaissance"))
+    }
+
+    @Test func rendererDoesNotUseUnsupportedVisualIndentationForPhrases() throws {
+        let entry = DictionaryEntry(
+            word: "make",
+            dictionaryName: "Fixture",
+            blocks: [
+                ExtractedBlock(
+                    kind: "sense",
+                    fields: ["definition": ["create"]],
+                    blocks: [
+                        ExtractedBlock(
+                            kind: "phrase",
+                            fields: ["text": ["make up"], "definition": ["invent"]],
+                            blocks: [
+                                ExtractedBlock(kind: "example", fields: ["text": ["He made it up."]])
+                            ]
+                        )
+                    ]
+                )
+            ]
+        )
+
+        let payload = try decodeAlfred(AlfredRenderer.buildJSON(query: "make", entries: [entry]))
+
+        #expect(payload.response.contains("\n◆ make up\ninvent\n- He made it up.\n"))
+        #expect(!payload.response.contains("\n  ◆ make up"))
+        #expect(!payload.response.contains("\n    invent"))
+    }
 }
 
-struct EntryMergerTests {
-    @Test func mergeDeduplicatesIdenticalFieldsAndBlocksFromRepeatedRecords() {
+struct EntryDeduperTests {
+    @Test func dedupeRemovesOnlyFullyIdenticalEntries() {
         let example = ExtractedBlock(kind: "example", fields: ["text": ["the Renaissance"]])
         let properNoun = ExtractedBlock(
             kind: "sense",
@@ -197,12 +291,66 @@ struct EntryMergerTests {
             blocks: [properNoun, noun]
         )
 
-        let merged = EntryMerger().merge([entry, entry])
+        let deduped = EntryDeduper().dedupe([entry, entry])
 
-        #expect(merged.count == 1)
-        #expect(merged.first?.fields["pronunciation"] == ["r"])
-        #expect(merged.first?.blocks.count == 2)
-        #expect(merged.first?.blocks.first?.childBlocks(kind: "example").count == 1)
+        #expect(deduped.count == 1)
+        #expect(deduped.first?.fields["pronunciation"] == ["r", "r"])
+        #expect(deduped.first?.blocks.count == 2)
+        #expect(deduped.first?.blocks.first?.childBlocks(kind: "example").count == 1)
+    }
+
+    @Test func dedupePreservesSameHeadwordEntriesWithDifferentBlocksOrFieldsOrMatchKind() {
+        let base = DictionaryEntry(
+            word: "lead",
+            dictionaryName: "Fixture",
+            fields: ["pronunciation": ["led"]],
+            blocks: [ExtractedBlock(kind: "sense", fields: ["definition": ["a metal"]])]
+        )
+        let differentBlock = DictionaryEntry(
+            word: "lead",
+            dictionaryName: "Fixture",
+            fields: ["pronunciation": ["led"]],
+            blocks: [ExtractedBlock(kind: "sense", fields: ["definition": ["to guide"]])]
+        )
+        let differentField = DictionaryEntry(
+            word: "lead",
+            dictionaryName: "Fixture",
+            fields: ["pronunciation": ["leed"]],
+            blocks: [ExtractedBlock(kind: "sense", fields: ["definition": ["a metal"]])]
+        )
+        let differentMatch = DictionaryEntry(
+            word: "lead",
+            dictionaryName: "Fixture",
+            fields: ["pronunciation": ["led"]],
+            blocks: [ExtractedBlock(kind: "sense", fields: ["definition": ["a metal"]])],
+            matchKind: .prefix
+        )
+        let differentDictionary = DictionaryEntry(
+            word: "lead",
+            dictionaryName: "Other",
+            fields: ["pronunciation": ["led"]],
+            blocks: [ExtractedBlock(kind: "sense", fields: ["definition": ["a metal"]])]
+        )
+        let differentWord = DictionaryEntry(
+            word: "leads",
+            dictionaryName: "Fixture",
+            fields: ["pronunciation": ["led"]],
+            blocks: [ExtractedBlock(kind: "sense", fields: ["definition": ["a metal"]])]
+        )
+
+        let deduped = EntryDeduper().dedupe([
+            base,
+            differentBlock,
+            differentField,
+            differentMatch,
+            differentDictionary,
+            differentWord,
+            base
+        ])
+
+        #expect(deduped.count == 6)
+        #expect(deduped.map(\.word) == ["lead", "lead", "lead", "lead", "lead", "leads"])
+        #expect(deduped.map(\.dictionaryName) == ["Fixture", "Fixture", "Fixture", "Fixture", "Other", "Fixture"])
     }
 }
 
