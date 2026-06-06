@@ -40,11 +40,24 @@ Run the build script to compile `LexicaAlfred`, stage the binary with rules.json
 # outputs dist/Lexica.alfredworkflow
 ```
 
-The workflow version is stamped during packaging as `YYYYMMDD`. Override it with `LEXICA_WORKFLOW_VERSION=20260606 ./scripts/build-alfred-workflow.sh`.
+The workflow version is stamped during packaging from `LEXICA_WORKFLOW_VERSION`, then the current exact Git tag, then `YYYYMMDD` as a fallback. Override it manually with `LEXICA_WORKFLOW_VERSION=20260606 ./scripts/build-alfred-workflow.sh`.
 
 The workflow keyword defaults to `def`. Double-click the `.alfredworkflow` file to install it into Alfred, then type `def <word>` to search.
 
 Workflow source lives in `AlfredWorkflow/` with the Script Filter definition in `info.plist`. Add an `icon.png` there if you want a custom workflow icon.
+
+## Releasing
+
+CI runs on pushes to `main` and on pull requests. It runs Swift tests, parser fixture checks, and strict extraction-rule validation.
+
+Official releases are created from Git tags matching `v*`:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+GitHub Actions builds `dist/Lexica.alfredworkflow`, creates a GitHub Release for the tag, and uploads the workflow file.
 
 ## Configuration
 

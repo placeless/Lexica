@@ -9,7 +9,13 @@ STAGING_DIR="$PROJECT_DIR/build/AlfredWorkflow"
 OUTPUT_DIR="$PROJECT_DIR/dist"
 BINARY=".build/release/LexicaAlfred"
 RULES_SRC="config/rules.json"
-WORKFLOW_VERSION="${LEXICA_WORKFLOW_VERSION:-$(date +%Y%m%d)}"
+
+workflow_version_from_git_tag() {
+    git describe --tags --exact-match --match 'v*' HEAD 2>/dev/null || true
+}
+
+WORKFLOW_VERSION="${LEXICA_WORKFLOW_VERSION:-$(workflow_version_from_git_tag)}"
+WORKFLOW_VERSION="${WORKFLOW_VERSION:-$(date +%Y%m%d)}"
 
 echo "==> Validating workflow source files"
 test -f "$WORKFLOW_SRC/info.plist" || { echo "ERROR: Missing info.plist"; exit 1; }

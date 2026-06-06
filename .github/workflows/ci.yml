@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Run Swift tests
+        run: swift test
+
+      - name: Run parser fixture checks
+        run: swift run LexicaFixtureCheck
+
+      - name: Check extraction rules
+        run: uv run scripts/config_tool.py check-rules --rules config/rules.json --strict

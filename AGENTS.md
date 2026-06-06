@@ -108,6 +108,50 @@ JSON encoder / AlfredRenderer → stdout
 
 The Swift test target currently contains a placeholder, and `LexicaFixtureCheck` provides static parser checks without live DCS access. Real tests would benefit from mocking the DCS\* API layer or expanding fixture coverage from `data/html_samples/`.
 
+## Release Automation Policy
+
+When work touches packaging, versioning, CI, release docs, Alfred workflow metadata, or anything that should ship to users, keep the release procedure current automatically.
+
+Preferred release model:
+
+1. CI runs on normal pushes and pull requests.
+2. Official releases are tag-driven from tags matching `v*`.
+3. GitHub Actions builds the Alfred workflow with `./scripts/build-alfred-workflow.sh`.
+4. The release artifact is `dist/Lexica.alfredworkflow`.
+5. GitHub Releases should upload the `.alfredworkflow` file directly.
+
+The intended workflows are:
+
+- `.github/workflows/ci.yml` for regular validation.
+- `.github/workflows/release.yml` for tag-triggered release packaging.
+
+CI should prefer repo-native checks:
+
+```bash
+swift test
+swift run LexicaFixtureCheck
+uv run scripts/config_tool.py check-rules --rules config/rules.json
+```
+
+Release workflow should run on pushed tags:
+
+```yaml
+on:
+  push:
+    tags:
+      - 'v*'
+```
+
+and should have `contents: write` permission so it can create a GitHub Release and upload `dist/*.alfredworkflow`.
+
+Version stamping priority for the Alfred workflow should remain:
+
+1. `LEXICA_WORKFLOW_VERSION` environment variable.
+2. Current Git tag, when building exactly from a release tag.
+3. `YYYYMMDD` fallback for local/manual builds.
+
+If any of those files or behaviors are missing when doing related release work, add or repair them as part of the task unless the user asks not to.
+
 ## Common Workflows
 
 **Improve extraction rules**
