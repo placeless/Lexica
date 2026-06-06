@@ -125,13 +125,14 @@ The intended workflows are:
 - `.github/workflows/ci.yml` for regular validation.
 - `.github/workflows/release.yml` for tag-triggered release packaging.
 
-CI should prefer repo-native checks:
+CI should prefer committed Swift checks that work from a clean checkout:
 
 ```bash
 swift test
 swift run LexicaFixtureCheck
-uv run scripts/config_tool.py check-rules --rules config/rules.json
 ```
+
+Do not require `scripts/config_tool.py check-rules` in GitHub CI unless the workflow also commits or generates the needed HTML samples first. The Python scripts under `scripts/` are helper tools for local rule exploration; `check-rules --strict` depends on generated `data/html_samples/` content that is not committed.
 
 Release workflow should run on pushed tags:
 

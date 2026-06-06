@@ -48,7 +48,7 @@ Workflow source lives in `AlfredWorkflow/` with the Script Filter definition in 
 
 ## Releasing
 
-CI runs on pushes to `main` and on pull requests. It runs Swift tests, parser fixture checks, and extraction-rule selector validation. Strict rule validation remains part of the local release gate when generated HTML samples are present.
+CI runs on pushes to `main` and on pull requests. It runs Swift tests and parser fixture checks. The Python tools under `scripts/` are local helpers for rule exploration; run `check-rules --strict` only when generated HTML samples are present locally.
 
 Official releases are created from Git tags matching `v*`:
 

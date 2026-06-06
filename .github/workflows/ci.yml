@@ -13,9 +13,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v5
-
       - name: Show Swift version
         run: swift --version
 
@@ -24,6 +21,3 @@ jobs:
 
       - name: Run parser fixture checks
         run: swift run LexicaFixtureCheck
-
-      - name: Check extraction rules
-        run: uv run scripts/config_tool.py check-rules --rules config/rules.json
