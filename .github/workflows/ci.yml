@@ -26,4 +26,4 @@ jobs:
         run: swift run LexicaFixtureCheck
 
       - name: Check extraction rules
-        run: uv run scripts/config_tool.py check-rules --rules config/rules.json --strict
+        run: uv run scripts/config_tool.py check-rules --rules config/rules.json
