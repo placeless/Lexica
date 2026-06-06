@@ -53,6 +53,26 @@ public struct AlfredRenderer {
         return output
     }
 
+    public static func buildErrorJSON(message: String, footer: String = "Lexica configuration error") -> String {
+        let payload = AlfredResponse(
+            response: message,
+            footer: footer,
+            behaviour: AlfredResponse.Behaviour(
+                response: "replace",
+                scroll: "auto",
+                inputfield: "clear"
+            )
+        )
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted]
+        guard let data = try? encoder.encode(payload),
+              let output = String(data: data, encoding: .utf8) else {
+            return "{\"response\": \"Configuration error.\", \"footer\": \"Lexica\"}"
+        }
+        return output
+    }
+
     // MARK: - 纯文本排版
 
     private static func renderText(query: String, entries: [DictionaryEntry]) -> String {
@@ -76,7 +96,8 @@ public struct AlfredRenderer {
                 lines.append("### \(entry.word)")
                 lines.append("")
 
-                let posGroups = groupByPos(entry.senses)
+                let senses = entry.blocks.filter { $0.kind == "sense" }
+                let posGroups = groupByPos(senses)
 
                 for group in posGroups {
                     if let pos = group.pos, !pos.isEmpty {
@@ -86,15 +107,13 @@ public struct AlfredRenderer {
 
                     for (i, sense) in group.senses.enumerated() {
                         let bullet = "\(i + 1)."
-                        lines.append("\(bullet) \(sense.definition)")
-
-                        for ex in sense.examples {
-                            var exLine = ex.text
-                            if let t = ex.translation, !t.isEmpty {
-                                exLine += " " + t
-                            }
-                            lines.append("  - \(exLine)")
+                        let definition = sense.firstValue(for: "definition") ?? sense.firstValue(for: "text")
+                        if let definition, !definition.isEmpty {
+                            lines.append("\(bullet) \(definition)")
                         }
+
+                        appendExamples(from: sense, to: &lines, indent: "  ")
+                        appendPhrases(from: sense, to: &lines)
                         lines.append("")
                     }
                 }
@@ -110,24 +129,44 @@ public struct AlfredRenderer {
 
     private struct PosGroup {
         let pos: String?
-        var senses: [Sense]
+        var senses: [ExtractedBlock]
     }
 
-    private static func groupByPos(_ senses: [Sense]) -> [PosGroup] {
+    private static func groupByPos(_ senses: [ExtractedBlock]) -> [PosGroup] {
         var groups: [PosGroup] = []
         for sense in senses {
-            if let last = groups.last, last.pos == sense.pos {
+            let pos = sense.firstValue(for: "pos")
+            if let last = groups.last, last.pos == pos {
                 groups[groups.count - 1].senses.append(sense)
             } else {
-                groups.append(PosGroup(pos: sense.pos, senses: [sense]))
+                groups.append(PosGroup(pos: pos, senses: [sense]))
             }
         }
         return groups
     }
 
-    private static func circledNumber(_ n: Int) -> String {
-        let circled = ["①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩"]
-        return n <= circled.count ? circled[n - 1] : "\(n)."
+    private static func appendExamples(from block: ExtractedBlock, to lines: inout [String], indent: String) {
+        for example in block.childBlocks(kind: "example") {
+            guard let text = example.firstValue(for: "text"), !text.isEmpty else { continue }
+
+            var line = text
+            if let translation = example.firstValue(for: "translation"), !translation.isEmpty {
+                line += " " + translation
+            }
+            lines.append("\(indent)- \(line)")
+        }
+    }
+
+    private static func appendPhrases(from block: ExtractedBlock, to lines: inout [String]) {
+        for phrase in block.childBlocks(kind: "phrase") {
+            guard let text = phrase.firstValue(for: "text"), !text.isEmpty else { continue }
+
+            lines.append("  ◆ \(text)")
+            if let definition = phrase.firstValue(for: "definition"), !definition.isEmpty {
+                lines.append("    \(definition)")
+            }
+            appendExamples(from: phrase, to: &lines, indent: "    ")
+        }
     }
 
     private static func buildFooter(entries: [DictionaryEntry]) -> String {
@@ -141,7 +180,7 @@ public struct AlfredRenderer {
         if !prefixEntries.isEmpty {
             parts.append("and \(prefixEntries.count) prefix matches")
         }
-        return parts.joined(separator: "  ·  ")
+        return parts.joined(separator: " ")
     }
 }
 

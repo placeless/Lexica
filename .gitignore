@@ -22,3 +22,7 @@ __pycache__/
 # Build artifacts
 build/
 dist/
+
+# Scratch assets
+tmp/
+AlfredWorkflow/icon[0-9]*.png

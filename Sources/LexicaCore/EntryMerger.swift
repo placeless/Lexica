@@ -11,8 +11,8 @@ struct EntryMerger {
                 merged[key] = DictionaryEntry(
                     word: existing.word,
                     dictionaryName: existing.dictionaryName,
-                    senses: existing.senses + entry.senses,
-                    conjugations: existing.conjugations ?? entry.conjugations,
+                    fields: mergeFields(existing.fields, entry.fields),
+                    blocks: existing.blocks + entry.blocks,
                     matchKind: existing.matchKind
                 )
             } else {
@@ -22,5 +22,13 @@ struct EntryMerger {
         }
 
         return order.compactMap { merged[$0] }
+    }
+
+    private func mergeFields(_ lhs: [String: [String]], _ rhs: [String: [String]]) -> [String: [String]] {
+        var merged = lhs
+        for (key, values) in rhs {
+            merged[key] = (merged[key] ?? []) + values
+        }
+        return merged
     }
 }

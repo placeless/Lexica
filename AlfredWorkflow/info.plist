@@ -3,18 +3,70 @@
 <plist version="1.0">
 <dict>
 	<key>bundleid</key>
-	<string>com.lexica.dictionary</string>
+	<string>net.placeless.lookup</string>
+	<key>category</key>
+	<string>Tools</string>
 	<key>connections</key>
 	<dict>
-		<key>script-filter</key>
-		<array/>
+		<key>0119E9F9-6334-4A31-A322-B29120979287</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>8495DEBE-A3E7-4FAA-9F8E-0EBF1CB21D7B</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>22DF597B-65DC-4AD5-84C3-FB61100DB52B</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>0119E9F9-6334-4A31-A322-B29120979287</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>43E2731D-0570-4A59-9D94-0C3A63C6B6A5</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>0119E9F9-6334-4A31-A322-B29120979287</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>8495DEBE-A3E7-4FAA-9F8E-0EBF1CB21D7B</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>D1488FFE-A080-4147-8462-CFE1D218ACB0</string>
+				<key>modifiers</key>
+				<integer>131072</integer>
+				<key>modifiersubtext</key>
+				<string>View in Dictionary.app</string>
+				<key>vitoclose</key>
+				<true/>
+			</dict>
+		</array>
 	</dict>
 	<key>createdby</key>
-	<string>Lexica</string>
+	<string>placeless</string>
 	<key>description</key>
-	<string>Look up words in macOS system dictionaries</string>
-	<key>disabledconnections</key>
-	<dict/>
+	<string></string>
+	<key>disabled</key>
+	<false/>
 	<key>name</key>
 	<string>Lexica</string>
 	<key>objects</key>
@@ -22,91 +74,184 @@
 		<dict>
 			<key>config</key>
 			<dict>
-				<key>alfredfiltersresults</key>
-				<integer>0</integer>
-				<key>alfredfiltersresultsmatchmode</key>
-				<integer>0</integer>
-				<key>argument</key>
-				<string>{query}</string>
 				<key>argumenttype</key>
-				<integer>1</integer>
-				<key>escaping</key>
-				<integer>127</integer>
-				<key>focuseddark</key>
-				<string></string>
-				<key>focusedlight</key>
-				<string></string>
+				<integer>0</integer>
 				<key>keyword</key>
-				<string>dict</string>
-				<key>keywordassignment</key>
-				<string></string>
-				<key>outputimage</key>
-				<string></string>
-				<key>queuedelaycustom</key>
-				<integer>3</integer>
-				<key>queuedelayimmediateinit</key>
-				<false/>
-				<key>queuedelayimmediately</key>
-				<false/>
-				<key>queuesource</key>
-				<integer>0</integer>
-				<key>runningsubtext</key>
-				<string></string>
-				<key>runningtext</key>
-				<string>Searching...</string>
-				<key>runsbundle</key>
-				<string></string>
-				<key>script</key>
-				<string>./LexicaAlfred "{query}"</string>
-				<key>scriptargtype</key>
-				<integer>1</integer>
-				<key>scriptfile</key>
-				<string></string>
+				<string>def</string>
 				<key>subtext</key>
-				<string>Look up in macOS system dictionaries (Lexica)</string>
+				<string></string>
 				<key>text</key>
-				<string>Enter a word...</string>
-				<key>title</key>
-				<string>Look up in macOS Dictionaries</string>
-				<key>type</key>
-				<integer>0</integer>
-				<key>unfocuseddark</key>
-				<string></string>
-				<key>unfocusedlight</key>
-				<string></string>
-				<key>visualmode</key>
-				<integer>0</integer>
-				<key>visualmodetabs</key>
-				<integer>1</integer>
+				<string>Look Up "{query}"</string>
 				<key>withspace</key>
 				<true/>
 			</dict>
 			<key>type</key>
-			<string>alfred.workflow.input.scriptfilter</string>
+			<string>alfred.workflow.input.keyword</string>
 			<key>uid</key>
-			<string>script-filter</string>
+			<string>43E2731D-0570-4A59-9D94-0C3A63C6B6A5</string>
 			<key>version</key>
-			<integer>3</integer>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>behaviour</key>
+				<integer>2</integer>
+				<key>fontmode</key>
+				<integer>0</integer>
+				<key>fontsizing</key>
+				<integer>0</integer>
+				<key>footertext</key>
+				<string></string>
+				<key>inputfile</key>
+				<string>LexicaAlfred</string>
+				<key>inputtype</key>
+				<integer>1</integer>
+				<key>loadingtext</key>
+				<string></string>
+				<key>outputmode</key>
+				<integer>1</integer>
+				<key>scriptinput</key>
+				<integer>2</integer>
+				<key>spellchecking</key>
+				<integer>0</integer>
+				<key>stackview</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.userinterface.text</string>
+			<key>uid</key>
+			<string>8495DEBE-A3E7-4FAA-9F8E-0EBF1CB21D7B</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>browser</key>
+				<string></string>
+				<key>skipqueryencode</key>
+				<false/>
+				<key>skipvarencode</key>
+				<false/>
+				<key>spaces</key>
+				<string></string>
+				<key>url</key>
+				<string>dict://{var:vocabulary}</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.openurl</string>
+			<key>uid</key>
+			<string>D1488FFE-A080-4147-8462-CFE1D218ACB0</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>argument</key>
+				<string>{query}</string>
+				<key>passthroughargument</key>
+				<false/>
+				<key>variables</key>
+				<dict>
+					<key>vocabulary</key>
+					<string>{query}</string>
+				</dict>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.argument</string>
+			<key>uid</key>
+			<string>0119E9F9-6334-4A31-A322-B29120979287</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>action</key>
+				<integer>0</integer>
+				<key>argument</key>
+				<integer>1</integer>
+				<key>focusedappvariable</key>
+				<false/>
+				<key>focusedappvariablename</key>
+				<string></string>
+				<key>hotkey</key>
+				<integer>2</integer>
+				<key>hotmod</key>
+				<integer>1179648</integer>
+				<key>hotstring</key>
+				<string>D</string>
+				<key>leftcursor</key>
+				<false/>
+				<key>modsmode</key>
+				<integer>0</integer>
+				<key>relatedAppsMode</key>
+				<integer>0</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.hotkey</string>
+			<key>uid</key>
+			<string>22DF597B-65DC-4AD5-84C3-FB61100DB52B</string>
+			<key>version</key>
+			<integer>2</integer>
 		</dict>
 	</array>
-	<key>readonlyinformation</key>
-	<dict>
-		<key>version</key>
-		<string>1.0.0</string>
-	</dict>
+	<key>readme</key>
+	<string>Lexica looks up words using your active macOS Dictionary.app dictionaries and shows results in Alfred Text View.
+
+- Use keyword: `def` &lt;word&gt;
+- Hotkey: &lt;kbd&gt;⇧&lt;/kbd&gt; &lt;kbd&gt;⌘&lt;/kbd&gt; &lt;kbd&gt;D&lt;/kbd&gt;
+
+Bundled rules.json provides default dictionary extraction rules. To override or add one dictionary, create `~/.config/lexica/rules.json` with only the dictionary entries you want to replace; unmentioned bundled rules remain active.
+
+Press &lt;kbd&gt;⇧&lt;/kbd&gt; &lt;kbd&gt;↩︎&lt;/kbd&gt; on the Text View result to open the word in Dictionary.app.</string>
 	<key>uidata</key>
 	<dict>
-		<key>script-filter</key>
+		<key>0119E9F9-6334-4A31-A322-B29120979287</key>
 		<dict>
 			<key>xpos</key>
-			<integer>100</integer>
+			<real>295</real>
 			<key>ypos</key>
-			<integer>100</integer>
+			<real>140</real>
+		</dict>
+		<key>22DF597B-65DC-4AD5-84C3-FB61100DB52B</key>
+		<dict>
+			<key>xpos</key>
+			<real>50</real>
+			<key>ypos</key>
+			<real>190</real>
+		</dict>
+		<key>43E2731D-0570-4A59-9D94-0C3A63C6B6A5</key>
+		<dict>
+			<key>xpos</key>
+			<real>50</real>
+			<key>ypos</key>
+			<real>50</real>
+		</dict>
+		<key>8495DEBE-A3E7-4FAA-9F8E-0EBF1CB21D7B</key>
+		<dict>
+			<key>xpos</key>
+			<real>390</real>
+			<key>ypos</key>
+			<real>110</real>
+		</dict>
+		<key>D1488FFE-A080-4147-8462-CFE1D218ACB0</key>
+		<dict>
+			<key>xpos</key>
+			<real>595</real>
+			<key>ypos</key>
+			<real>110</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
 	<array/>
+	<key>variablesdontexport</key>
+	<array/>
+	<key>version</key>
+	<string>20260606</string>
 	<key>webaddress</key>
-	<string></string>
+	<string>https://github.com/placeless/Lexica</string>
 </dict>
 </plist>

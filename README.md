@@ -1,6 +1,6 @@
 # Lexica
 
-A data-driven dictionary extraction tool that taps into macOS's built-in Dictionary Services framework. It searches the system dictionaries you already have installed, parses their HTML output using configurable extraction rules, and returns structured dictionary entries — senses, definitions, examples, and conjugations — as JSON or Alfred Text View output.
+A data-driven dictionary extraction tool that taps into macOS's built-in Dictionary Services framework. It searches the system dictionaries you already have installed, parses their HTML output using configurable extraction rules, and returns structured dictionary entries as generic fields and nested blocks, with Alfred Text View output projected from known block kinds like senses, examples, and phrases.
 
 ## How It Works
 
@@ -40,20 +40,26 @@ Run the build script to compile `LexicaAlfred`, stage the binary with rules.json
 # outputs dist/Lexica.alfredworkflow
 ```
 
-The workflow keyword defaults to `dict`. Double-click the `.alfredworkflow` file to install it into Alfred, then type `dict <word>` to search.
+The workflow version is stamped during packaging as `YYYYMMDD`. Override it with `LEXICA_WORKFLOW_VERSION=20260606 ./scripts/build-alfred-workflow.sh`.
+
+The workflow keyword defaults to `def`. Double-click the `.alfredworkflow` file to install it into Alfred, then type `def <word>` to search.
 
 Workflow source lives in `AlfredWorkflow/` with the Script Filter definition in `info.plist`. Add an `icon.png` there if you want a custom workflow icon.
 
 ## Configuration
 
-Extraction rules are loaded from `~/.config/lexica/rules.json` (user override). Each entry maps a dictionary name — as shown in macOS Dictionary.app — to a set of CSS selectors or scan rules for extracting senses, parts of speech, examples, and conjugations.
+All products use the same config loading rules. Base rules are loaded from `./rules.json`, then `rules.json` beside the executable, then repo-style `config/rules.json`. When present, `~/.config/lexica/rules.json` is layered on top as a partial override. The user file can contain only the dictionaries you want to override; dictionaries not mentioned in the user file continue to use the base rules. An explicit `--config` path is loaded as a full replacement.
+
+`container` mode is for dictionary HTML made of repeatable blocks, such as senses containing examples and phrases. Field sources are compact relative expressions like `self .trg`, `closest(.gramb) .x_xdh`, `previousSibling .label`, or `document .hw`.
+
+`sequential` mode is for flat sibling streams where the parser walks nodes in order, such as `<type>`, `<exp>`, and `<sample>`.
 
 Three dictionaries are currently configured:
 
 | Dictionary | Parse mode |
 |---|---|
-| 牛津英汉汉英词典 (Oxford English–Chinese) | `css` |
-| 柯林斯高阶英汉双解学习词典 (Collins) | `css` |
+| 牛津英汉汉英词典 (Oxford English–Chinese) | `container` |
+| 柯林斯高阶英汉双解学习词典 (Collins) | `container` |
 | Español–Chino (Spanish–Chinese) | `sequential` |
 
 ## Development Scripts
@@ -70,6 +76,7 @@ The Python scripts use [uv](https://docs.astral.sh/uv/) to manage the runtime. D
 | `scripts/analyze_entry.py` | `uv run scripts/analyze_entry.py` | Inspects a single entry from `data/dict_dump.json`. |
 | `scripts/debug_entry.swift` | `swift scripts/debug_entry.swift` | Swift debug helper for a specific dictionary entry. |
 | `scripts/inspect_semb.py` | `uv run scripts/inspect_semb.py` | Inspects `.semb` (sense block) structure from Oxford dictionary HTML. |
+| `LexicaFixtureCheck` | `swift run LexicaFixtureCheck` | Runs static parser fixtures for Oxford, Collins, Spanish sequential parsing, phrases, and field fallback. |
 
 Example workflow — dump all dictionary data and analyze structure:
 
@@ -83,16 +90,18 @@ uv run scripts/analyze_entries.py        # reads data/html_samples/ and prints s
 1. Run `scripts/dump_dicts.swift` to dump raw HTML for sample words from the target dictionary.
 2. Save samples to `data/html_samples/`.
 3. Run `uv run scripts/analyze_entries.py` to inspect the HTML structure and identify extractable elements.
-4. Add an `ExtractionRule` to `rules.json` — use `css` mode for selector-based extraction or `sequential` mode for flat sibling-element structures (like the Spanish–Chinese dictionary's `<type>`/`<exp>`/`<sample>` layout).
+4. Add an `ExtractionRule` to `rules.json` — use `container` mode for repeatable HTML blocks or `sequential` mode for flat sibling-element structures.
 5. Test with `swift run lexica <word>`.
+6. Add or adjust static fixtures, then run `swift run LexicaFixtureCheck`.
 
 ## Project Layout
 
 ```
 Sources/
   LexicaCore/         Core engine: HTML parsing, domain model, extraction rules
-  LexicaCLI/          CLI frontend (Apple's ArgumentParser)
+  lexica/             CLI frontend (Apple's ArgumentParser)
   LexicaAlfred/       Alfred Text View frontend
+  LexicaFixtureCheck/ Static parser fixture executable
 AlfredWorkflow/       Workflow source (info.plist, icon.png)
 data/                 Generated by scripts/ (not committed)
 scripts/              Development utilities (Python + Swift)

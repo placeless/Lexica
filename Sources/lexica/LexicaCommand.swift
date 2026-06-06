@@ -12,7 +12,7 @@ struct LexicaCommand: ParsableCommand {
     @Argument(help: "The word to search for.")
     var word: String
 
-    @Option(name: .shortAndLong, help: "Path to external rules.json. Overrides default ~/.config/lexica/rules.json")
+    @Option(name: .shortAndLong, help: "Path to a full replacement rules.json file.")
     var config: String?
 
     @Flag(name: .long, help: "Output Alfred Text View JSON format.")
@@ -29,9 +29,7 @@ struct LexicaCommand: ParsableCommand {
             }
             lexicaConfig = try ConfigLoader.load(from: url)
         } else {
-            let projectConfig = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-                .appendingPathComponent("config/rules.json")
-            lexicaConfig = try ConfigLoader.loadDefault(additionalSearchURLs: [projectConfig])
+            lexicaConfig = try ConfigLoader.loadDefault(executablePath: CommandLine.arguments[0])
         }
 
         if !alfred {

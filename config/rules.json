@@ -1,46 +1,117 @@
 {
   "dictionaries": {
     "牛津英汉汉英词典": {
-      "parseMode": "css",
-      "headwordSelector": ".hw",
-      "css": {
-        "senseContainer": ".semb",
-        "fallbackSenseContainer": ".gramb",
-        "posSelector": ".ps, .gramb > .x_xdh",
-        "definitionSelector": ".trg",
-        "exampleContainer": ".exg",
-        "exampleSourceSelector": ".ex",
-        "exampleTargetSelector": ".trans",
-        "nodesToRemove": ".prx, .infg, .xrg, .reg, .x_xdh, .gp, .ind, audio, .co, .ty_pinyin"
+      "mode": "container",
+      "headword": ".hw",
+      "blocks": {
+        "senses": {
+          "kind": "sense",
+          "select": ".semb",
+          "remove": [
+            ".prx",
+            ".infg",
+            ".xrg",
+            ".reg",
+            ".x_xdh",
+            ".gp",
+            ".ind",
+            "audio",
+            ".co",
+            ".ty_pinyin"
+          ],
+          "fields": {
+            "pos": [
+              "self .ps",
+              "closest(.gramb) .x_xdh"
+            ],
+            "definition": "self .trg",
+            "usage": "self .reg, .lbl, .ind"
+          },
+          "blocks": {
+            "examples": {
+              "kind": "example",
+              "select": ".exg",
+              "fields": {
+                "text": "self .ex",
+                "translation": "self .trans"
+              }
+            },
+            "phrases": {
+              "kind": "phrase",
+              "select": ".idm-g, .pv-g",
+              "fields": {
+                "text": "self .idm, .pv",
+                "definition": "self .trg"
+              },
+              "blocks": {
+                "examples": {
+                  "kind": "example",
+                  "select": ".exg",
+                  "fields": {
+                    "text": "self .ex",
+                    "translation": "self .trans"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "柯林斯高阶英汉双解学习词典": {
-      "parseMode": "css",
-      "headwordSelector": ".word_key",
-      "css": {
-        "senseContainer": ".collins_en_cn.example",
-        "posSelector": ".st",
-        "definitionSelector": ".caption",
-        "exampleContainer": "ul li",
-        "exampleSourceSelector": "p:first-child",
-        "exampleTargetSelector": "p:last-child",
-        "nodesToRemove": ".pron, .word-frequency-img, .tips_box, .lbl, .form_inflected, audio, .st"
+      "mode": "container",
+      "headword": ".word_key",
+      "blocks": {
+        "senses": {
+          "kind": "sense",
+          "select": ".collins_en_cn.example",
+          "remove": [
+            ".pron",
+            ".word-frequency-img",
+            ".tips_box",
+            ".lbl",
+            ".form_inflected",
+            "audio",
+            ".st"
+          ],
+          "fields": {
+            "pos": "self .st",
+            "definition": "self .caption",
+            "usage": "self .lbl"
+          },
+          "blocks": {
+            "examples": {
+              "kind": "example",
+              "select": "ul li",
+              "fields": {
+                "text": "self p:first-child",
+                "translation": "self p:last-child"
+              }
+            }
+          }
+        }
       }
     },
     "Español-Chino": {
-      "parseMode": "sequential",
-      "headwordSelector": "hw",
-      "conjugationTableSelector": ".conj-section .rae-table",
+      "mode": "sequential",
+      "headword": "hw",
+      "fields": {
+        "conjugation": "document .conj-section .rae-table"
+      },
       "sequential": {
-        "rootSelector": "content",
-        "scanDirectChildrenOnly": true,
-        "posNodeSelector": "type",
-        "definitionNodeSelector": "exp",
-        "exampleNodeSelector": "sample",
-        "exampleSourceSelector": "sl",
-        "exampleTargetSelector": "cn",
-        "definitionNodesToRemove": ".nav-links, audio, .conj-section",
-        "ignoreNodeSelector": ".nav-links"
+        "root": "content",
+        "directChildrenOnly": true,
+        "pos": "type",
+        "definition": "exp",
+        "example": "sample",
+        "exampleText": "sl",
+        "exampleTranslation": "cn",
+        "remove": [
+          ".nav-links",
+          "audio",
+          ".conj-section"
+        ],
+        "ignore": ".nav-links"
       }
     }
   }

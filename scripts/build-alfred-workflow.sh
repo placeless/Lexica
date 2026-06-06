@@ -9,6 +9,7 @@ STAGING_DIR="$PROJECT_DIR/build/AlfredWorkflow"
 OUTPUT_DIR="$PROJECT_DIR/dist"
 BINARY=".build/release/LexicaAlfred"
 RULES_SRC="config/rules.json"
+WORKFLOW_VERSION="${LEXICA_WORKFLOW_VERSION:-$(date +%Y%m%d)}"
 
 echo "==> Validating workflow source files"
 test -f "$WORKFLOW_SRC/info.plist" || { echo "ERROR: Missing info.plist"; exit 1; }
@@ -28,6 +29,7 @@ cp "$RULES_SRC" "$STAGING_DIR/"
 
 echo "  -> Copying info.plist"
 cp "$WORKFLOW_SRC/info.plist" "$STAGING_DIR/"
+plutil -replace version -string "$WORKFLOW_VERSION" "$STAGING_DIR/info.plist"
 
 if [ -f "$WORKFLOW_SRC/icon.png" ]; then
     echo "  -> Copying icon"
@@ -38,11 +40,13 @@ echo "  -> Validating staged files"
 test -x "$STAGING_DIR/LexicaAlfred" || { echo "ERROR: Binary not staged correctly"; exit 1; }
 test -f "$STAGING_DIR/info.plist"   || { echo "ERROR: info.plist not staged"; exit 1; }
 test -f "$STAGING_DIR/rules.json"   || { echo "ERROR: rules.json not staged"; exit 1; }
+plutil -lint "$STAGING_DIR/info.plist"
 
 echo "==> Packaging .alfredworkflow"
 mkdir -p "$OUTPUT_DIR"
+rm -f "$OUTPUT_DIR/Lexica.alfredworkflow"
 cd "$STAGING_DIR"
 zip -r "$OUTPUT_DIR/Lexica.alfredworkflow" . -x "*.DS_Store"
 cd "$PROJECT_DIR"
 
-echo "==> Done: $OUTPUT_DIR/Lexica.alfredworkflow"
+echo "==> Done: $OUTPUT_DIR/Lexica.alfredworkflow (version $WORKFLOW_VERSION)"

@@ -1,7 +1,5 @@
 import Foundation
 
-// MARK: - 词典通用领域模型 (Domain Model)
-
 public enum MatchKind: String, Codable {
     case exact, prefix
 }
@@ -9,37 +7,47 @@ public enum MatchKind: String, Codable {
 public struct DictionaryEntry: Codable {
     public let word: String
     public let dictionaryName: String
-    public let senses: [Sense]
-    public let conjugations: [String]?
+    public let fields: [String: [String]]
+    public let blocks: [ExtractedBlock]
     public let matchKind: MatchKind
 
-    public init(word: String, dictionaryName: String, senses: [Sense], conjugations: [String]? = nil, matchKind: MatchKind = .exact) {
+    public init(
+        word: String,
+        dictionaryName: String,
+        fields: [String: [String]] = [:],
+        blocks: [ExtractedBlock],
+        matchKind: MatchKind = .exact
+    ) {
         self.word = word
         self.dictionaryName = dictionaryName
-        self.senses = senses
-        self.conjugations = conjugations
+        self.fields = fields
+        self.blocks = blocks
         self.matchKind = matchKind
     }
 }
 
-public struct Sense: Codable {
-    public let pos: String?
-    public let definition: String
-    public let examples: [Example]
-    
-    public init(pos: String?, definition: String, examples: [Example]) {
-        self.pos = pos
-        self.definition = definition
-        self.examples = examples
+public struct ExtractedBlock: Codable {
+    public let kind: String
+    public let fields: [String: [String]]
+    public let blocks: [ExtractedBlock]
+
+    public init(kind: String, fields: [String: [String]] = [:], blocks: [ExtractedBlock] = []) {
+        self.kind = kind
+        self.fields = fields
+        self.blocks = blocks
     }
 }
 
-public struct Example: Codable {
-    public let text: String
-    public let translation: String?
-    
-    public init(text: String, translation: String?) {
-        self.text = text
-        self.translation = translation
+public extension ExtractedBlock {
+    func values(for key: String) -> [String] {
+        fields[key] ?? []
+    }
+
+    func firstValue(for key: String) -> String? {
+        values(for: key).first
+    }
+
+    func childBlocks(kind: String) -> [ExtractedBlock] {
+        blocks.filter { $0.kind == kind }
     }
 }

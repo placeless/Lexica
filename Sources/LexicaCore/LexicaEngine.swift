@@ -52,8 +52,8 @@ public class LexicaEngine {
                         results.append(DictionaryEntry(
                             word: entry.word,
                             dictionaryName: entry.dictionaryName,
-                            senses: entry.senses,
-                            conjugations: entry.conjugations,
+                            fields: entry.fields,
+                            blocks: entry.blocks,
                             matchKind: matchKind
                         ))
                     }

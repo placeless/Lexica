@@ -4,7 +4,7 @@
 
 ```
 ┌─────────────┐    ┌──────────────┐    ┌────────────────────────────────┐
-│ LexicaCLI   │    │ LexicaAlfred │    │  macOS Dictionary Services     │
+│ lexica      │    │ LexicaAlfred │    │  macOS Dictionary Services     │
 │ (Argument-  │    │ (Alfred TV   │    │  (DCS* private Core Services)  │
 │  Parser)    │    │  format)     │    │                                │
 └──────┬──────┘    └──────┬───────┘    └──────────────┬─────────────────┘
@@ -19,7 +19,7 @@
         ┌───────▼───────────┐
         │  HTML Parser       │
         │  (SwiftSoup)       │
-        │  css / sequential  │
+        │ container/sequential│
         └───────┬───────────-┘
                 │
         ┌───────▼───────────┐
@@ -34,30 +34,32 @@
 
 | File | Purpose |
 |---|---|
-| `Sources/LexicaCore/DomainModel.swift` | `DictionaryEntry`, `Sense`, `Example`, `MatchKind` — canonical output types, all Codable |
-| `Sources/LexicaCore/LexicaEngine.swift` | Core engine: DCS API calls, HTML routing, both parse-mode implementations |
+| `Sources/LexicaCore/DomainModel.swift` | `DictionaryEntry`, `ExtractedBlock`, `MatchKind` — generic output types, all Codable |
+| `Sources/LexicaCore/LexicaEngine.swift` | Core engine: DCS API calls, parser orchestration, result merging |
+| `Sources/LexicaCore/EntryParser.swift` | SwiftSoup parser for `container` and `sequential` rules |
 | `Sources/LexicaCore/ConfigLoader.swift` | JSON config loader |
 | `Sources/LexicaCore/RuleModel.swift` | `LexicaConfig`, `ExtractionRule`, `ParseMode` — configuration schema |
 | `Sources/LexicaCore/AlfredRenderer.swift` | Formats entries into Alfred Text View JSON with POS grouping |
 | `config/rules.json` | Reference config for three dictionaries |
-| `Sources/LexicaCLI/LexicaCommand.swift` | ArgumentParser entry point |
+| `Sources/lexica/LexicaCommand.swift` | ArgumentParser entry point |
 | `Sources/LexicaAlfred/main.swift` | Alfred Script Filter entry point |
+
+All products share the same default config loading path in `ConfigLoader`: `./rules.json`, executable-adjacent `rules.json`, then repo-style `config/rules.json` form the base, and `~/.config/lexica/rules.json` overrides matching dictionary keys while preserving unmentioned base dictionaries. Explicit `--config` paths are full replacements.
 
 ## Parse Modes
 
-### `css` (default)
+### `container`
 
-Uses CSS selectors against the full HTML document. Best for dictionaries with classed, hierarchical layouts (Oxford, Collins). Supports:
+Uses CSS selectors to extract repeatable blocks and fields. Best for dictionaries with classed, hierarchical layouts (Oxford, Collins). Supports:
 
-- Sense container selection with optional fallback container
-- Part-of-speech extraction (local and global)
-- Example extraction with source/target language selectors
-- Conjugation table extraction
-- Node removal for cleanup (pronunciation, audio, metadata)
+- Nested blocks such as senses, examples, and phrases
+- Relative field sources such as `self .trg`, `closest(.gramb) .x_xdh`, `previousSibling .label`, and `document .hw`
+- Ordered field fallbacks
+- Node removal for cleanup before field extraction
 
 ### `sequential`
 
-A flat state machine that iterates direct children of `<content>`. Tags `<type>` (POS), `<exp>` (definition), and `<sample>` (example with `<sl>`/`<cn>` children) appear as sibling elements in sequence. Each new `<type>` or `<exp>` flushes the previous accumulated sense. Used by the Spanish–Chinese dictionary.
+A flat state machine that iterates direct children of `<content>`. Tags `<type>` (POS), `<exp>` (definition), and `<sample>` (example with `<sl>`/`<cn>` children) appear as sibling elements in sequence. Each new `<type>` or `<exp>` flushes the previous accumulated sense. Used by the Spanish–Chinese dictionary. It emits the same generic `ExtractedBlock` model as `container`.
 
 ## Data Flow
 
@@ -65,7 +67,7 @@ A flat state machine that iterates direct children of `<content>`. Tags `<type>`
 User types "run"
        │
        ▼
-LexicaCLI / LexicaAlfred parses input
+lexica / LexicaAlfred parses input
        │
        ▼
 LexicaEngine.search("run")
@@ -79,7 +81,7 @@ LexicaEngine.search("run")
        └── For each record:
              └── DCSRecordCopyData(record, 0) → raw HTML
                    └── parseHTML(html, rule) → DictionaryEntry
-                         ├── css: SwiftSoup CSS selectors against full doc
+                         ├── container: repeatable block extraction
                          └── sequential: child-node state machine on <content>
        │
        ▼
@@ -99,10 +101,11 @@ JSON encoder / AlfredRenderer → stdout
 | `scripts/analyze_entry.py` | Inspects a single entry from the dump. |
 | `scripts/debug_entry.swift` | Swift helper for debugging a specific dictionary entry. |
 | `scripts/inspect_semb.py` | Inspects `.semb` (sense block) structure from Oxford dictionary HTML. |
+| `swift run LexicaFixtureCheck` | Runs static parser fixtures for Oxford, Collins, Spanish sequential parsing, phrases, and fallback fields. |
 
 ## Testing
 
-Currently one placeholder test at `Tests/LexicaCoreTests/DummyTest.swift`. Real tests would benefit from mocking the DCS\* API layer or testing the HTML parsers directly with known HTML strings from `data/html_samples/`.
+The Swift test target currently contains a placeholder, and `LexicaFixtureCheck` provides static parser checks without live DCS access. Real tests would benefit from mocking the DCS\* API layer or expanding fixture coverage from `data/html_samples/`.
 
 ## Common Workflows
 
@@ -112,7 +115,8 @@ Currently one placeholder test at `Tests/LexicaCoreTests/DummyTest.swift`. Real 
 2. Save interesting HTML to `data/html_samples/{word}__{dict}.html`.
 3. `python3 scripts/analyze_entries.py` — inspect the HTML structure.
 4. Add an `ExtractionRule` to `rules.json`.
-5. `swift run lexica <word>` — test the extraction.
+5. `swift run LexicaFixtureCheck` — check static parser behavior.
+6. `swift run lexica <word>` — test live extraction.
 
 **Build for release**
 
@@ -135,19 +139,19 @@ The `scripts/build-alfred-workflow.sh` script compiles the release binary, stage
 scripts/
   build-alfred-workflow.sh   compiles, stages, zips
 AlfredWorkflow/
-  info.plist                 workflow metadata + Script Filter definition
+  info.plist                 workflow metadata + Text View definition
   icon.png                   optional — add your own 256×256 PNG
 build/                       staging directory (gitignored)
 dist/                        final artifact (gitignored)
 ```
 
-The Script Filter in the workflow invokes the bundled binary directly:
+The Text View in the workflow invokes the bundled binary directly:
 
 ```
-./LexicaAlfred "{query}"
+LexicaAlfred
 ```
 
-The workflow keyword defaults to `dict`. Change it by editing `AlfredWorkflow/info.plist` before building.
+The workflow keyword defaults to `def`. Change it by editing `AlfredWorkflow/info.plist` before building. The build script stamps the workflow version as `YYYYMMDD`; override with `LEXICA_WORKFLOW_VERSION=20260606`.
 
 **Build:**
 
@@ -160,4 +164,4 @@ The workflow keyword defaults to `dict`. Change it by editing `AlfredWorkflow/in
 
 - The build script validates that the binary, rules.json, and info.plist are all present in the staging directory before packaging.
 - Double-click `dist/Lexica.alfredworkflow` to install it into Alfred.
-- Type `dict <word>` in Alfred to search.
+- Type `def <word>` in Alfred to search.

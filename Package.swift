@@ -9,8 +9,9 @@ let package = Package(
         .macOS(.v14)
     ],
     products: [
-        .executable(name: "lexica", targets: ["LexicaCLI"]),
-        .executable(name: "LexicaAlfred", targets: ["LexicaAlfred"])
+        .executable(name: "lexica", targets: ["lexica"]),
+        .executable(name: "LexicaAlfred", targets: ["LexicaAlfred"]),
+        .executable(name: "LexicaFixtureCheck", targets: ["LexicaFixtureCheck"])
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.0"),
@@ -22,7 +23,7 @@ let package = Package(
             dependencies: ["SwiftSoup"]
         ),
         .executableTarget(
-            name: "LexicaCLI",
+            name: "lexica",
             dependencies: [
                 "LexicaCore",
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
@@ -30,6 +31,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "LexicaAlfred",
+            dependencies: ["LexicaCore"]
+        ),
+        .executableTarget(
+            name: "LexicaFixtureCheck",
             dependencies: ["LexicaCore"]
         ),
         .testTarget(
