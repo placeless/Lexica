@@ -104,6 +104,12 @@ public struct SequentialRule: Codable {
     public let exampleTranslation: String?
     public let remove: [String]?
     public let ignore: String?
+    public let phrase: String?
+    public let phraseText: String?
+    public let phraseDefinition: String?
+    public let phraseExample: String?
+    public let phraseExampleText: String?
+    public let phraseExampleTranslation: String?
 
     public init(
         root: String? = nil,
@@ -114,7 +120,13 @@ public struct SequentialRule: Codable {
         exampleText: String? = nil,
         exampleTranslation: String? = nil,
         remove: [String]? = nil,
-        ignore: String? = nil
+        ignore: String? = nil,
+        phrase: String? = nil,
+        phraseText: String? = nil,
+        phraseDefinition: String? = nil,
+        phraseExample: String? = nil,
+        phraseExampleText: String? = nil,
+        phraseExampleTranslation: String? = nil
     ) {
         self.root = root
         self.directChildrenOnly = directChildrenOnly
@@ -125,5 +137,11 @@ public struct SequentialRule: Codable {
         self.exampleTranslation = exampleTranslation
         self.remove = remove
         self.ignore = ignore
+        self.phrase = phrase
+        self.phraseText = phraseText
+        self.phraseDefinition = phraseDefinition
+        self.phraseExample = phraseExample
+        self.phraseExampleText = phraseExampleText
+        self.phraseExampleTranslation = phraseExampleTranslation
     }
 }

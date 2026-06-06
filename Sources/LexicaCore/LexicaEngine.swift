@@ -7,6 +7,22 @@ import CoreServices
 @_silgen_name("DCSCopyRecordsForSearchString") func DCSCopyRecordsForSearchString(_ dictionary: CFTypeRef?, _ string: CFString, _ method: Int, _ maxCount: Int) -> Unmanaged<CFArray>?
 @_silgen_name("DCSRecordCopyData") func DCSRecordCopyData(_ record: CFTypeRef?, _ outputStyle: Int) -> Unmanaged<CFString>?
 
+public enum LexicaEngineError: Error {
+    case dictionaryServicesUnavailable
+    case entryParseFailed(dictionaryName: String, word: String, underlying: Error)
+}
+
+extension LexicaEngineError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case .dictionaryServicesUnavailable:
+            return "Could not access active macOS dictionaries."
+        case .entryParseFailed(let dictionaryName, let word, let underlying):
+            return "Could not parse \(word) from \(dictionaryName): \(underlying.localizedDescription)"
+        }
+    }
+}
+
 public class LexicaEngine {
     private let config: LexicaConfig
     private let options: SearchOptions
@@ -22,7 +38,7 @@ public class LexicaEngine {
         var results: [DictionaryEntry] = []
 
         guard let activeDicts = DCSGetActiveDictionaries()?.takeUnretainedValue() as? [CFTypeRef] else {
-            return results
+            throw LexicaEngineError.dictionaryServicesUnavailable
         }
 
         for dict in activeDicts {
@@ -48,7 +64,14 @@ public class LexicaEngine {
 
             for record in records {
                 if let rawHTML = DCSRecordCopyData(record, 0)?.takeRetainedValue() as String? {
-                    if let entry = try parser.parse(html: rawHTML, word: word, dictionaryName: dictName, rule: rule) {
+                    let entry: DictionaryEntry?
+                    do {
+                        entry = try parser.parse(html: rawHTML, word: word, dictionaryName: dictName, rule: rule)
+                    } catch {
+                        throw LexicaEngineError.entryParseFailed(dictionaryName: dictName, word: word, underlying: error)
+                    }
+
+                    if let entry {
                         results.append(DictionaryEntry(
                             word: entry.word,
                             dictionaryName: entry.dictionaryName,

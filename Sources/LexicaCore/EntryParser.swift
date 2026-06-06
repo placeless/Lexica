@@ -111,6 +111,7 @@ public struct EntryParser {
         }
 
         flushSense()
+        blocks += try parseSequentialPhrases(in: contentRoot, rule: sequentialRule)
 
         guard !fields.isEmpty || !blocks.isEmpty else { return nil }
         let headword = try extractHeadword(from: document, rule: rule) ?? word
@@ -118,29 +119,20 @@ public struct EntryParser {
     }
 
     private func parseBlocks(_ rules: [String: BlockRule]?, in document: Document) throws -> [ExtractedBlock] {
-        guard let rules else { return [] }
-        var blocks: [ExtractedBlock] = []
-
-        for rule in rules.values {
-            for element in try document.select(rule.select).array() {
-                if let block = try parseBlock(rule, element: element, document: document) {
-                    blocks.append(block)
-                }
-            }
-        }
-
-        return blocks
+        try parseBlocks(rules, under: document, document: document)
     }
 
     private func parseBlocks(_ rules: [String: BlockRule]?, in element: Element, document: Document) throws -> [ExtractedBlock] {
+        try parseBlocks(rules, under: element, document: document)
+    }
+
+    private func parseBlocks(_ rules: [String: BlockRule]?, under root: Element, document: Document) throws -> [ExtractedBlock] {
         guard let rules else { return [] }
         var blocks: [ExtractedBlock] = []
 
-        for rule in rules.values {
-            for child in try element.select(rule.select).array() {
-                if let block = try parseBlock(rule, element: child, document: document) {
-                    blocks.append(block)
-                }
+        for candidate in try ownedBlockCandidates(for: rules, under: root) {
+            if let block = try parseBlock(candidate.rule, element: candidate.element, document: document) {
+                blocks.append(block)
             }
         }
 
@@ -214,6 +206,152 @@ public struct EntryParser {
         return text.map(clean).flatMap { $0.isEmpty ? nil : $0 }
     }
 
+    private func parseSequentialPhrases(in root: Element, rule: SequentialRule) throws -> [ExtractedBlock] {
+        guard let phraseSelector = rule.phrase, !phraseSelector.isEmpty,
+              let phraseTextSelector = rule.phraseText, !phraseTextSelector.isEmpty,
+              let phraseDefinitionSelector = rule.phraseDefinition, !phraseDefinitionSelector.isEmpty else {
+            return []
+        }
+
+        var phrases: [ExtractedBlock] = []
+        for phraseElement in try root.select(phraseSelector).array() {
+            let text = try clean(phraseElement.select(phraseTextSelector).first()?.text() ?? "")
+            var fields: [String: [String]] = [:]
+            if !text.isEmpty {
+                fields["text"] = [text]
+            }
+
+            let senses = try parseSequentialPhraseSenses(in: phraseElement, rule: rule, definitionSelector: phraseDefinitionSelector)
+            if !fields.isEmpty || !senses.isEmpty {
+                phrases.append(ExtractedBlock(kind: "phrase", fields: fields, blocks: senses))
+            }
+        }
+        return phrases
+    }
+
+    private func parseSequentialPhraseSenses(
+        in phraseElement: Element,
+        rule: SequentialRule,
+        definitionSelector: String
+    ) throws -> [ExtractedBlock] {
+        var senses: [ExtractedBlock] = []
+        var currentDefinition: String?
+        var currentExamples: [ExtractedBlock] = []
+
+        func flushSense() {
+            guard let definition = currentDefinition.map(clean), !definition.isEmpty else { return }
+            senses.append(ExtractedBlock(kind: "sense", fields: ["definition": [definition]], blocks: currentExamples))
+            currentDefinition = nil
+            currentExamples = []
+        }
+
+        for child in phraseElement.children().array() {
+            if elementMatches(child, definitionSelector) {
+                flushSense()
+                let cleaned = try cleanedClone(of: child, removing: rule.remove ?? [])
+                currentDefinition = try clean(cleaned.text())
+                continue
+            }
+
+            if let exampleSelector = rule.phraseExample, elementMatches(child, exampleSelector),
+               let example = try extractSequentialExample(
+                from: child,
+                textSelector: rule.phraseExampleText ?? rule.exampleText,
+                translationSelector: rule.phraseExampleTranslation ?? rule.exampleTranslation
+               ) {
+                currentExamples.append(example)
+            }
+        }
+
+        flushSense()
+        return senses
+    }
+
+    private func extractSequentialExample(
+        from element: Element,
+        textSelector: String?,
+        translationSelector: String?
+    ) throws -> ExtractedBlock? {
+        guard let textSelector, !textSelector.isEmpty else { return nil }
+        let source = try element.select(textSelector).text()
+        let translation = try translationSelector.map { try element.select($0).text() } ?? ""
+        let cleanSource = clean(source)
+        let cleanTranslation = clean(translation)
+
+        guard !cleanSource.isEmpty else { return nil }
+        var exampleFields = ["text": [cleanSource]]
+        if !cleanTranslation.isEmpty {
+            exampleFields["translation"] = [cleanTranslation]
+        }
+        return ExtractedBlock(kind: "example", fields: exampleFields)
+    }
+
+    private func ownedBlockCandidates(for rules: [String: BlockRule], under root: Element) throws -> [BlockCandidate] {
+        let orderedRules = rules.keys.sorted().compactMap { key -> OrderedBlockRule? in
+            guard let rule = rules[key] else { return nil }
+            return OrderedBlockRule(index: orderedRulesIndex(for: key, in: rules), rule: rule)
+        }
+        var candidates: [BlockCandidate] = []
+
+        for orderedRule in orderedRules {
+            for element in try root.select(orderedRule.rule.select).array() {
+                let candidate = BlockCandidate(rule: orderedRule.rule, element: element, ruleIndex: orderedRule.index)
+                if isOwnedByCurrentLevel(candidate, root: root, siblingRules: orderedRules) {
+                    candidates.append(candidate)
+                }
+            }
+        }
+
+        return deduplicated(candidates)
+            .sorted { lhs, rhs in
+                let lhsPath = domPath(lhs.element)
+                let rhsPath = domPath(rhs.element)
+                if lhsPath != rhsPath {
+                    return lhsPath.lexicographicallyPrecedes(rhsPath)
+                }
+                return lhs.ruleIndex < rhs.ruleIndex
+            }
+    }
+
+    private func orderedRulesIndex(for key: String, in rules: [String: BlockRule]) -> Int {
+        rules.keys.sorted().firstIndex(of: key) ?? 0
+    }
+
+    private func isOwnedByCurrentLevel(
+        _ candidate: BlockCandidate,
+        root: Element,
+        siblingRules: [OrderedBlockRule]
+    ) -> Bool {
+        var current = candidate.element.parent()
+        while let ancestor = current, ancestor !== root {
+            if siblingRules.contains(where: { elementMatches(ancestor, $0.rule.select) }) {
+                return false
+            }
+            current = ancestor.parent()
+        }
+        return true
+    }
+
+    private func deduplicated(_ candidates: [BlockCandidate]) -> [BlockCandidate] {
+        var unique: [BlockCandidate] = []
+        for candidate in candidates {
+            if !unique.contains(where: { $0.element === candidate.element }) {
+                unique.append(candidate)
+            }
+        }
+        return unique
+    }
+
+    private func domPath(_ element: Element) -> [Int] {
+        var path: [Int] = []
+        var current: Element? = element
+        while let node = current {
+            path.append(node.siblingIndex)
+            current = node.parent()
+        }
+        return path.reversed()
+    }
+
     private func cleanedClone(of element: Element, removing selectors: [String]) throws -> Element {
         let cloneDocument = try SwiftSoup.parseBodyFragment(element.outerHtml())
         guard let body = cloneDocument.body() else { return element }
@@ -243,6 +381,11 @@ public struct EntryParser {
         }
 
         guard let parent = element.parent() else { return false }
+        let descendantMatches = (try? parent.select(selector).array()) ?? []
+        if descendantMatches.contains(where: { $0 === element }) {
+            return true
+        }
+
         let matches = (try? parent.select(":scope > \(selector)").array()) ?? []
         return matches.contains(where: { $0 === element })
     }
@@ -307,6 +450,17 @@ private struct FieldContext {
     let document: Document
     let element: Element?
     let cleanedElement: Element?
+}
+
+private struct OrderedBlockRule {
+    let index: Int
+    let rule: BlockRule
+}
+
+private struct BlockCandidate {
+    let rule: BlockRule
+    let element: Element
+    let ruleIndex: Int
 }
 
 private struct FieldSourceExpression {

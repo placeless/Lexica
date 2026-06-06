@@ -72,7 +72,7 @@ The Python scripts use [uv](https://docs.astral.sh/uv/) to manage the runtime. D
 
 | Script | Run with | What it does |
 |---|---|---|
-| `scripts/config_tool.py` | `uv run scripts/config_tool.py --help` | Main offline tool for listing samples, inspecting selectors, extracting dump samples, and checking rule selector coverage. |
+| `scripts/config_tool.py` | `uv run scripts/config_tool.py --help` | Main offline tool for listing generated samples, inspecting selectors, extracting dump samples, and checking rule selector coverage. Use `check-rules --strict` for release validation. |
 | `scripts/dump_dicts.swift` | `swift scripts/dump_dicts.swift` | Runs a hardcoded word list through all active system dictionaries and dumps raw HTML as JSON to `data/dict_dump.json`. |
 | `scripts/analyze_entries.py` | `uv run scripts/analyze_entries.py` | Scans `data/html_samples/` and prints unique CSS class/tag combinations per word/dictionary pair. Useful for reverse-engineering extraction selectors. |
 | `scripts/analyze_dump.py` | `uv run scripts/analyze_dump.py` | Reads `data/dict_dump.json` and inspects dump structure. |
@@ -81,7 +81,7 @@ The Python scripts use [uv](https://docs.astral.sh/uv/) to manage the runtime. D
 | `scripts/inspect_semb.py` | `uv run scripts/inspect_semb.py` | Inspects `.semb` (sense block) structure from Oxford dictionary HTML. |
 | `LexicaFixtureCheck` | `swift run LexicaFixtureCheck` | Runs static parser fixtures for Oxford, Collins, Spanish sequential parsing, phrases, and field fallback. |
 
-Example workflow — dump all dictionary data and analyze structure:
+Example workflow — dump all dictionary data and analyze structure. The generated `data/html_samples/` files are ignored by git and are meant for local rule work; compact synthetic fixtures in `Tests/` cover CI behavior.
 
 ```bash
 swift scripts/dump_dicts.swift           # creates data/dict_dump.json
@@ -96,6 +96,18 @@ uv run scripts/analyze_entries.py        # reads data/html_samples/ and prints s
 4. Add an `ExtractionRule` to `rules.json` — use `container` mode for repeatable HTML blocks or `sequential` mode for flat sibling-element structures.
 5. Test with `swift run lexica <word> --config config/rules.json`.
 6. Add or adjust static fixtures, then run `swift run LexicaFixtureCheck`.
+
+## Verification
+
+Run the normal local gate before packaging or changing extraction rules:
+
+```bash
+swift test
+uv run python -m py_compile scripts/config_tool.py scripts/analyze_entries.py scripts/analyze_dump.py scripts/analyze_entry.py scripts/inspect_semb.py
+uv run scripts/config_tool.py check-rules --rules config/rules.json --strict
+LEXICA_WORKFLOW_VERSION=20260606 ./scripts/build-alfred-workflow.sh
+plutil -lint AlfredWorkflow/info.plist
+```
 
 ## Project Layout
 

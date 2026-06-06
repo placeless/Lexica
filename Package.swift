@@ -39,7 +39,23 @@ let package = Package(
         ),
         .testTarget(
             name: "LexicaCoreTests",
-            dependencies: ["LexicaCore"]
+            dependencies: ["LexicaCore"],
+            swiftSettings: [
+                .unsafeFlags([
+                    "-Xfrontend", "-disable-cross-import-overlays",
+                    "-F", "/Library/Developer/CommandLineTools/Library/Developer/Frameworks",
+                    "-I", "/Library/Developer/CommandLineTools/Library/Developer/Frameworks/Testing.framework/Versions/A/Modules",
+                    "-I", "/Library/Developer/CommandLineTools/Library/Developer/Frameworks/_Testing_Foundation.framework/Versions/A/Modules"
+                ])
+            ],
+            linkerSettings: [
+                .unsafeFlags([
+                    "-F", "/Library/Developer/CommandLineTools/Library/Developer/Frameworks",
+                    "-framework", "Testing",
+                    "-Xlinker", "-rpath",
+                    "-Xlinker", "/Library/Developer/CommandLineTools/Library/Developer/Frameworks"
+                ])
+            ]
         )
     ]
 )

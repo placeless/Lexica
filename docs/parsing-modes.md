@@ -195,6 +195,12 @@ Example rule:
     "example": "sample",
     "exampleText": "sl",
     "exampleTranslation": "cn",
+    "phrase": "expr phrase",
+    "phraseText": "hwphr",
+    "phraseDefinition": "exp",
+    "phraseExample": "sample",
+    "phraseExampleText": "sl",
+    "phraseExampleTranslation": "cn",
     "remove": [".nav-links", "audio", ".conj-section"],
     "ignore": ".nav-links"
   }
@@ -212,6 +218,12 @@ Sequential keys:
 | `example` | no | Selector marking an example element attached to the current sense. |
 | `exampleText` | no | Selector inside `example` for source example text. |
 | `exampleTranslation` | no | Selector inside `example` for translated example text. |
+| `phrase` | no | Selector for nested phrase containers to emit as top-level `phrase` blocks. |
+| `phraseText` | no | Selector inside each phrase for the phrase heading text. |
+| `phraseDefinition` | no | Selector for phrase sense definitions. |
+| `phraseExample` | no | Selector for examples attached to a phrase sense. |
+| `phraseExampleText` | no | Selector inside a phrase example for source text. Falls back to `exampleText` when omitted. |
+| `phraseExampleTranslation` | no | Selector inside a phrase example for translated text. Falls back to `exampleTranslation` when omitted. |
 | `remove` | no | Selectors removed from a cloned definition element before definition text is extracted. |
 | `ignore` | no | Selector for elements that should be skipped while scanning. |
 
@@ -227,9 +239,13 @@ The state machine works like this:
 5. Ignore elements matching `ignore`.
 6. At the end of the scan, flush the final pending sense.
 
-Sequential mode always emits blocks with `kind: "sense"`. Each sense has a
-`definition` field, an optional `pos` field, and optional child blocks with
-`kind: "example"`.
+Sequential mode always emits ordinary definition blocks with `kind: "sense"`.
+Each sense has a `definition` field, an optional `pos` field, and optional child
+blocks with `kind: "example"`. When phrase selectors are configured, nested
+phrase containers are also emitted as top-level `kind: "phrase"` blocks with a
+`text` field and nested phrase `sense`/`example` blocks. Keep
+`directChildrenOnly: true` for the ordinary stream when phrase definitions are
+nested, otherwise nested phrase definitions can be mixed into normal senses.
 
 ## Choosing a Mode
 

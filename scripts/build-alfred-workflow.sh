@@ -42,11 +42,15 @@ test -f "$STAGING_DIR/info.plist"   || { echo "ERROR: info.plist not staged"; ex
 test -f "$STAGING_DIR/rules.json"   || { echo "ERROR: rules.json not staged"; exit 1; }
 plutil -lint "$STAGING_DIR/info.plist"
 
+echo "  -> Smoke testing Alfred JSON"
+SMOKE_OUTPUT="$(cd "$STAGING_DIR" && ./LexicaAlfred)"
+printf '%s' "$SMOKE_OUTPUT" | python3 -c 'import json, sys; data = json.load(sys.stdin); assert "response" in data and "footer" in data and "behaviour" in data'
+
 echo "==> Packaging .alfredworkflow"
 mkdir -p "$OUTPUT_DIR"
 rm -f "$OUTPUT_DIR/Lexica.alfredworkflow"
 cd "$STAGING_DIR"
-zip -r "$OUTPUT_DIR/Lexica.alfredworkflow" . -x "*.DS_Store"
+COPYFILE_DISABLE=1 zip -r -X "$OUTPUT_DIR/Lexica.alfredworkflow" . -x "*.DS_Store"
 cd "$PROJECT_DIR"
 
 echo "==> Done: $OUTPUT_DIR/Lexica.alfredworkflow (version $WORKFLOW_VERSION)"

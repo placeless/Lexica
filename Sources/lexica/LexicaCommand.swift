@@ -19,36 +19,23 @@ struct LexicaCommand: ParsableCommand {
     var alfred: Bool = false
 
     mutating func run() throws {
-        let lexicaConfig: LexicaConfig
+        let result = LexicaCommandSupport.run(
+            word: word,
+            customConfigPath: config,
+            alfred: alfred,
+            executablePath: CommandLine.arguments[0]
+        )
 
-        if let customConfig = config {
-            let url = URL(fileURLWithPath: customConfig)
-            guard FileManager.default.fileExists(atPath: url.path) else {
-                print("❌ Rules file not found at: \(url.path)")
-                throw ExitCode.failure
-            }
-            lexicaConfig = try ConfigLoader.load(from: url)
-        } else {
-            lexicaConfig = try ConfigLoader.loadDefault(executablePath: CommandLine.arguments[0])
+        write(result.stdout, to: .standardOutput)
+        write(result.stderr, to: .standardError)
+
+        if result.exitCode != 0 {
+            throw ExitCode.failure
         }
+    }
 
-        if !alfred {
-            print("✅ Successfully loaded rules.")
-            print("🔍 Searching for: '\(word)'")
-        }
-
-        let engine = LexicaEngine(config: lexicaConfig)
-        let entries = try engine.search(word: word)
-
-        if alfred {
-            print(AlfredRenderer.buildJSON(query: word, entries: entries))
-        } else {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
-            let data = try encoder.encode(entries)
-            if let output = String(data: data, encoding: .utf8) {
-                print(output)
-            }
-        }
+    private func write(_ text: String, to handle: FileHandle) {
+        guard !text.isEmpty, let data = text.data(using: .utf8) else { return }
+        handle.write(data)
     }
 }

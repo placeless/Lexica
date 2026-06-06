@@ -42,13 +42,16 @@ def text_of(node: Any, limit: int = 120) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "..."
 
 
-def safe_select(node: Any, selector: str) -> list[Any]:
+def safe_select(node: Any, selector: str, failures: list[str] | None = None) -> list[Any]:
     if not selector:
         return []
     try:
         return list(node.select(selector))
     except Exception as error:
-        print(f"    ! selector failed: {selector!r}: {error}")
+        message = f"selector failed: {selector!r}: {error}"
+        print(f"    ! {message}")
+        if failures is not None:
+            failures.append(message)
         return []
 
 
@@ -166,30 +169,39 @@ def print_inspect(args: argparse.Namespace) -> None:
             print(f"  ... {len(nodes) - args.limit} more")
 
 
-def print_block_check(block_name: str, rule: dict[str, Any], parents: list[Any], depth: int) -> None:
+def print_block_check(
+    block_name: str,
+    rule: dict[str, Any],
+    parents: list[Any],
+    depth: int,
+    failures: list[str] | None = None,
+) -> None:
     indent = "  " * depth
     selector = rule.get("select", "")
-    nodes = [node for parent in parents for node in safe_select(parent, selector)]
+    nodes = [node for parent in parents for node in safe_select(parent, selector, failures)]
     print(f"{indent}- {block_name} ({rule.get('kind', 'block')}): {selector!r} -> {len(nodes)}")
 
     for field, field_rule in sorted((rule.get("fields") or {}).items()):
         parts = []
         for source in field_sources(field_rule):
             selector = source_selector(source)
-            count = len(nodes) if selector == "" else sum(len(safe_select(node, selector)) for node in nodes)
+            count = len(nodes) if selector == "" else sum(len(safe_select(node, selector, failures)) for node in nodes)
             parts.append(f"{source!r} -> {count}")
         print(f"{indent}  field {field}: " + "; ".join(parts))
 
     for child_name, child_rule in sorted((rule.get("blocks") or {}).items()):
-        print_block_check(child_name, child_rule, nodes, depth + 1)
+        print_block_check(child_name, child_rule, nodes, depth + 1, failures)
 
 
 def print_rule_check(args: argparse.Namespace) -> None:
     rules = load_json(args.rules)
     dictionaries = rules.get("dictionaries", {})
     samples = sample_files(args.samples)
+    failures: list[str] = []
     if not samples:
         print(f"No HTML samples found in {args.samples}")
+        if args.strict:
+            raise SystemExit(1)
         return
 
     matched = 0
@@ -204,23 +216,39 @@ def print_rule_check(args: argparse.Namespace) -> None:
 
         headword = rule.get("headword")
         if headword:
-            print(f"headword {headword!r} -> {len(safe_select(soup, headword))}")
+            count = len(safe_select(soup, headword, failures))
+            print(f"headword {headword!r} -> {count}")
+            if args.strict and count == 0:
+                failures.append(f"{sample.path.name}: headword selector {headword!r} matched 0 nodes")
 
         if rule.get("mode") == "sequential":
             sequential = rule.get("sequential") or {}
             root_selector = sequential.get("root")
-            roots = safe_select(soup, root_selector) if root_selector else [soup]
+            roots = safe_select(soup, root_selector, failures) if root_selector else [soup]
             print(f"root {root_selector!r} -> {len(roots)}")
-            for field in ["pos", "definition", "example", "exampleText", "exampleTranslation"]:
+            if args.strict and not roots:
+                failures.append(f"{sample.path.name}: root selector {root_selector!r} matched 0 nodes")
+            for field in ["pos", "definition", "example", "exampleText", "exampleTranslation", "phrase", "phraseText", "phraseDefinition", "phraseExample", "phraseExampleText", "phraseExampleTranslation"]:
                 selector = sequential.get(field)
                 if selector:
-                    print(f"{field} {selector!r} -> {sum(len(safe_select(root, selector)) for root in roots)}")
+                    count = sum(len(safe_select(root, selector, failures)) for root in roots)
+                    print(f"{field} {selector!r} -> {count}")
+                    if args.strict and field in {"pos", "definition"} and count == 0:
+                        failures.append(f"{sample.path.name}: required sequential selector {field}={selector!r} matched 0 nodes")
         else:
             for block_name, block_rule in sorted((rule.get("blocks") or {}).items()):
-                print_block_check(block_name, block_rule, [soup], 1)
+                print_block_check(block_name, block_rule, [soup], 1, failures if args.strict else None)
 
     if matched == 0:
         print("No sample filenames matched dictionary names in the rules file.")
+        if args.strict:
+            raise SystemExit(1)
+
+    if args.strict and failures:
+        print("\nStrict check failed:")
+        for failure in failures:
+            print(f"  - {failure}")
+        raise SystemExit(1)
 
 
 def extract_samples(args: argparse.Namespace) -> None:
@@ -266,6 +294,7 @@ def main() -> None:
 
     check_cmd = subparsers.add_parser("check-rules", help="Count rule selector matches against samples.")
     check_cmd.add_argument("--rules", type=Path, default=DEFAULT_RULES)
+    check_cmd.add_argument("--strict", action="store_true", help="Exit nonzero on missing samples, invalid selectors, or missing required top-level matches.")
     check_cmd.set_defaults(func=print_rule_check)
 
     extract_cmd = subparsers.add_parser("extract-samples", help="Extract data/dict_dump.json into HTML samples.")

@@ -163,6 +163,12 @@
         "example": "sample",
         "exampleText": "sl",
         "exampleTranslation": "cn",
+        "phrase": "expr phrase",
+        "phraseText": "hwphr",
+        "phraseDefinition": "exp",
+        "phraseExample": "sample",
+        "phraseExampleText": "sl",
+        "phraseExampleTranslation": "cn",
         "remove": [
           ".nav-links",
           "audio",

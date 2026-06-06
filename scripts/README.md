@@ -22,6 +22,7 @@ Use these scripts to capture dictionary HTML, inspect structure, and improve `co
 
    ```bash
    uv run scripts/config_tool.py check-rules --rules config/rules.json
+   uv run scripts/config_tool.py check-rules --rules config/rules.json --strict
    ```
 
 4. Edit `config/rules.json`, then validate:

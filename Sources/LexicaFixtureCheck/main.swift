@@ -65,6 +65,8 @@ check(oxfordSenses[0].firstValue(for: "pos") == "verb", "Oxford first sense shou
 check(oxfordSenses[1].firstValue(for: "pos") == "verb", "Oxford second sense should inherit verb POS")
 check(oxfordSenses[2].firstValue(for: "pos") == "noun", "Oxford noun sense should inherit nearest noun POS")
 check(oxfordSenses[0].firstValue(for: "pos")?.contains("made") == false, "Oxford inherited POS should hide inflection text")
+check(oxfordSenses[0].firstValue(for: "definition") == "to create something", "Oxford parent sense should not absorb nested phrase definition")
+check(oxfordSenses[0].childBlocks(kind: "example").count == 1, "Oxford phrase example should not be duplicated as a direct sense example")
 check(oxfordSenses[0].childBlocks(kind: "phrase").first?.firstValue(for: "text") == "make up", "Oxford should extract phrase text")
 check(oxfordSenses[0].childBlocks(kind: "phrase").first?.childBlocks(kind: "example").first?.firstValue(for: "translation") == "他编造了这件事。", "Oxford phrase should extract nested example")
 let oxfordPhrasalVerb = oxfordEntry.blocks.filter { $0.kind == "phrase" }.first { $0.firstValue(for: "text") == "make after" }
@@ -100,14 +102,26 @@ let spanishHTML = """
     <exp>ir deprisa</exp>
     <sample><sl>Corre rapido.</sl><cn>他跑得很快。</cn></sample>
     <exp>fluir un liquido</exp>
+    <expr>
+      <phrase>
+        <hwphr>a todo correr</hwphr>
+        <exp>a toda velocidad</exp>
+        <sample><sl>Salio a todo correr.</sl><cn>他飞快地出去了。</cn></sample>
+      </phrase>
+    </expr>
   </content>
   <div class="conj-section"><table class="rae-table"><tr><td>corro corres corre</td></tr></table></div>
 </d:entry>
 """
 let spanishEntry = try parser.parse(html: spanishHTML, word: "correr", dictionaryName: "Español-Chino", rule: spanishRule)!
-check(spanishEntry.blocks.count == 2, "Spanish sequential parser should emit two senses")
-check(spanishEntry.blocks[0].firstValue(for: "pos") == "verbo", "Spanish sense should keep current POS")
-check(spanishEntry.blocks[0].childBlocks(kind: "example").first?.firstValue(for: "translation") == "他跑得很快。", "Spanish example should include translation")
+let spanishSenses = spanishEntry.blocks.filter { $0.kind == "sense" }
+check(spanishSenses.count == 2, "Spanish sequential parser should emit two ordinary senses")
+check(spanishSenses[0].firstValue(for: "pos") == "verbo", "Spanish sense should keep current POS")
+check(spanishSenses[0].childBlocks(kind: "example").first?.firstValue(for: "translation") == "他跑得很快。", "Spanish example should include translation")
+let spanishPhrase = spanishEntry.blocks.first { $0.kind == "phrase" }
+check(spanishPhrase?.firstValue(for: "text") == "a todo correr", "Spanish phrase should extract phrase text")
+check(spanishPhrase?.childBlocks(kind: "sense").first?.firstValue(for: "definition") == "a toda velocidad", "Spanish phrase should extract nested sense")
+check(spanishPhrase?.childBlocks(kind: "sense").first?.childBlocks(kind: "example").first?.firstValue(for: "translation") == "他飞快地出去了。", "Spanish phrase should extract nested example")
 check(spanishEntry.fields["conjugation"] == ["corro corres corre"], "Spanish entry should extract conjugation field")
 
 let fallbackRule = ExtractionRule(
