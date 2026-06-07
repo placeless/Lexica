@@ -40,7 +40,7 @@ Run the build script to compile `LexicaAlfred`, stage the binary with rules.json
 # outputs dist/Lexica.alfredworkflow
 ```
 
-The workflow version is stamped during packaging from `LEXICA_WORKFLOW_VERSION`, then the current exact Git tag, then `YYYYMMDD` as a fallback. Override it manually with `LEXICA_WORKFLOW_VERSION=20260606 ./scripts/build-alfred-workflow.sh`.
+The workflow version is stamped during packaging from `LEXICA_WORKFLOW_VERSION`, then the current exact Git tag, then `YYYYMMDD` as a fallback. A leading `v` is stripped before writing Alfred metadata, so release tag `v0.1.1` becomes workflow version `0.1.1`. Override it manually with `LEXICA_WORKFLOW_VERSION=20260606 ./scripts/build-alfred-workflow.sh`.
 
 The workflow keyword defaults to `def`. Double-click the `.alfredworkflow` file to install it into Alfred, then type `def <word>` to search.
 

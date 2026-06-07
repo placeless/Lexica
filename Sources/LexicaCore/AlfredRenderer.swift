@@ -208,28 +208,60 @@ public struct AlfredRenderer {
         lines.append("#### Phrasal verbs")
         lines.append("")
 
+        var visibleIndex = 1
         for phrase in phrases {
             guard let text = phrase.firstValue(for: "text"), !text.isEmpty else { continue }
             let firstPos = phraseHeadingPos(phrase)
-            var heading = "**\(text)**"
+            var heading = "\(visibleIndex). \(text)"
+            visibleIndex += 1
             if let firstPos, !firstPos.isEmpty {
                 heading += " · *\(firstPos)*"
             }
-            lines.append(heading)
 
             if let definition = phrase.firstValue(for: "definition"), !definition.isEmpty {
-                lines.append(definition)
+                heading += " \(definition)"
+                lines.append(heading)
+                appendFlatExamples(from: phrase, to: &lines)
+                appendPhraseSenses(from: phrase, to: &lines)
+            } else if appendSingleInlinePhraseSense(from: phrase, heading: heading, to: &lines) {
+                appendFlatExamples(from: phrase, to: &lines)
+            } else {
+                lines.append(heading)
+                appendFlatExamples(from: phrase, to: &lines)
+                appendPhraseSenses(from: phrase, to: &lines)
             }
 
-            appendFlatExamples(from: phrase, to: &lines)
-            appendPhraseSenses(from: phrase, to: &lines)
             lines.append("")
         }
     }
 
+    private static func appendSingleInlinePhraseSense(
+        from phrase: ExtractedBlock,
+        heading: String,
+        to lines: inout [String]
+    ) -> Bool {
+        let senses = phrase.childBlocks(kind: "sense")
+        guard senses.count == 1, let sense = senses.first else { return false }
+        guard (sense.firstValue(for: "pos") ?? "").isEmpty else { return false }
+
+        let examples = sense.childBlocks(kind: "example")
+        let explicitDefinition = sense.firstValue(for: "definition") ?? sense.firstValue(for: "text")
+        let promotedDefinition = explicitDefinition == nil
+            ? examples.first.map(exampleLine)
+            : nil
+        let definition = phraseSenseDefinition(form: sense.firstValue(for: "form"), definition: explicitDefinition ?? promotedDefinition)
+        guard let definition, !definition.isEmpty else { return false }
+
+        lines.append("\(heading) \(definition)")
+        let examplesToRender = promotedDefinition == nil
+            ? examples
+            : Array(examples.dropFirst())
+        appendNestedExamples(examplesToRender, to: &lines)
+        return true
+    }
+
     private static func appendPhraseSenses(from phrase: ExtractedBlock, to lines: inout [String]) {
         let senses = phrase.childBlocks(kind: "sense")
-        var visibleIndex = 1
         let shouldRenderPosGroups = phraseHeadingPos(phrase) == nil
         var previousPos: String?
 
@@ -253,8 +285,7 @@ public struct AlfredRenderer {
                 : Array(examples.dropFirst())
 
             if let definition, !definition.isEmpty {
-                lines.append("\(visibleIndex). \(definition)")
-                visibleIndex += 1
+                lines.append("- \(definition)")
             }
             appendNestedExamples(examplesToRender, to: &lines)
         }

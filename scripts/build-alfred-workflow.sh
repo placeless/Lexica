@@ -14,8 +14,14 @@ workflow_version_from_git_tag() {
     git describe --tags --exact-match --match 'v*' HEAD 2>/dev/null || true
 }
 
+normalize_workflow_version() {
+    local version="$1"
+    printf '%s\n' "${version#v}"
+}
+
 WORKFLOW_VERSION="${LEXICA_WORKFLOW_VERSION:-$(workflow_version_from_git_tag)}"
 WORKFLOW_VERSION="${WORKFLOW_VERSION:-$(date +%Y%m%d)}"
+WORKFLOW_VERSION="$(normalize_workflow_version "$WORKFLOW_VERSION")"
 
 echo "==> Validating workflow source files"
 test -f "$WORKFLOW_SRC/info.plist" || { echo "ERROR: Missing info.plist"; exit 1; }

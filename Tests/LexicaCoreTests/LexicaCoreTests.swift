@@ -295,10 +295,12 @@ struct AlfredRendererTests {
 
         let payload = try decodeAlfred(AlfredRenderer.buildJSON(query: "make", entries: [entry]))
 
-        #expect(payload.response.contains("\n1. 化妆\n"))
-        #expect(payload.response.contains("\n2. to make oneself up: 化妆\n"))
-        #expect(payload.response.contains("\n*intransitive verb*\n1. 化妆\n"))
-        #expect(payload.response.contains("\n*reflexive verb*\n2. to make oneself up: 化妆\n"))
+        #expect(payload.response.contains("\n1. make up\n"))
+        #expect(payload.response.contains("\n- 化妆\n"))
+        #expect(payload.response.contains("\n- to make oneself up: 化妆\n"))
+        #expect(payload.response.contains("\n*intransitive verb*\n- 化妆\n"))
+        #expect(payload.response.contains("\n*reflexive verb*\n- to make oneself up: 化妆\n"))
+        #expect(!payload.response.contains("\n**make up**\n"))
     }
 
     @Test func rendererDoesNotApplyPhraseHeadingPosToUntaggedSenses() throws {
@@ -319,9 +321,69 @@ struct AlfredRendererTests {
 
         let payload = try decodeAlfred(AlfredRenderer.buildJSON(query: "make", entries: [entry]))
 
-        #expect(payload.response.contains("\n**make do**\n"))
+        #expect(payload.response.contains("\n1. make do\n"))
         #expect(!payload.response.contains("**make do** · *verb*"))
-        #expect(payload.response.contains("\n1. manage with less\n*verb*\n2. cope\n"))
+        #expect(payload.response.contains("\n- manage with less\n*verb*\n- cope\n"))
+    }
+
+    @Test func rendererCompactsSpanishTopLevelPhrasesIntoNumberedList() throws {
+        let entry = DictionaryEntry(
+            word: "hablar",
+            dictionaryName: "Español-Chino",
+            blocks: [
+                ExtractedBlock(
+                    kind: "phrase",
+                    fields: ["text": ["caha uno habla como quien es"]],
+                    blocks: [
+                        ExtractedBlock(kind: "sense", fields: ["definition": ["什么出身的人讲什么话"]])
+                    ]
+                ),
+                ExtractedBlock(
+                    kind: "phrase",
+                    fields: ["text": ["dar que ~"]],
+                    blocks: [
+                        ExtractedBlock(
+                            kind: "sense",
+                            fields: ["definition": ["招人非议:"]],
+                            blocks: [
+                                ExtractedBlock(
+                                    kind: "example",
+                                    fields: [
+                                        "text": ["Con su comportamiento extravagante ha dado mucho que ~."],
+                                        "translation": ["他的荒唐行为招致许多非议。"]
+                                    ]
+                                )
+                            ]
+                        )
+                    ]
+                ),
+                ExtractedBlock(
+                    kind: "phrase",
+                    fields: ["text": ["echar a ~"]],
+                    blocks: [
+                        ExtractedBlock(kind: "sense", fields: ["definition": ["⑴ (幼儿) 开口学话"]]),
+                        ExtractedBlock(kind: "sense", fields: ["definition": ["⑵ 打破沉默, 突然开口"]])
+                    ]
+                )
+            ]
+        )
+
+        let payload = try decodeAlfred(AlfredRenderer.buildJSON(query: "hablar", entries: [entry]))
+
+        #expect(payload.response.contains("""
+        #### Phrasal verbs
+
+        1. caha uno habla como quien es 什么出身的人讲什么话
+
+        2. dar que ~ 招人非议:
+        - Con su comportamiento extravagante ha dado mucho que ~. 他的荒唐行为招致许多非议。
+
+        3. echar a ~
+        - ⑴ (幼儿) 开口学话
+        - ⑵ 打破沉默, 突然开口
+        """))
+        #expect(!payload.response.contains("**dar que ~**"))
+        #expect(!payload.response.contains("\n  - Con su comportamiento extravagante"))
     }
 }
 
