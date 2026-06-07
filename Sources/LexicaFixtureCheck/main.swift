@@ -49,6 +49,29 @@ let oxfordHTML = """
         </div>
       </div>
     </div>
+    <div class="pvsec">
+      <span class="pvg"><span class="pv">make up</span></span>
+      <div class="gramb">
+        <span class="x_xdh"><span class="gp sn ty_label tg_gramb">A. </span><span class="pgr">[make up sth]</span><span class="ps">transitive verb</span></span>
+        <div class="semb">
+          <span class="x_xdh"><span class="gp sn ty_label tg_semb">1. </span><span class="trg"><span class="reg">US </span><span class="lev">informal </span><span class="ind">(constitute) </span><span class="trans">to compose something</span></span></span>
+          <div class="exg"><span class="ex">The parts make up the whole.</span><span class="trans">这些部分组成整体。</span></div>
+        </div>
+      </div>
+      <div class="gramb">
+        <span class="x_xdh"><span class="gp sn ty_label tg_gramb">B. </span><span class="ps">intransitive verb</span></span>
+        <div class="semb">
+          <span class="x_xdh"><span class="gp sn ty_label tg_semb">1. </span><span class="trg"><span class="lev">informal </span><span class="ind">(after quarrel) </span><span class="trans">to become friendly again</span></span></span>
+          <div class="exg"><span class="ex">They made up yesterday.</span><span class="trans">他们昨天和好了。</span></div>
+        </div>
+      </div>
+      <div class="gramb">
+        <span class="x_xdh"><span class="gp sn ty_label tg_gramb">D. </span><span class="frmg"><span class="frm">to make oneself up</span></span><span class="ps">reflexive verb</span></span>
+        <div class="semb">
+          <span class="trg"><span class="trans">to apply makeup to oneself</span></span>
+        </div>
+      </div>
+    </div>
     <div class="gramb">
       <span class="x_xdh">noun</span>
       <div class="semb">
@@ -72,6 +95,17 @@ check(oxfordSenses[0].childBlocks(kind: "phrase").first?.childBlocks(kind: "exam
 let oxfordPhrasalVerb = oxfordEntry.blocks.filter { $0.kind == "phrase" }.first { $0.firstValue(for: "text") == "make after" }
 check(oxfordPhrasalVerb?.childBlocks(kind: "sense").first?.firstValue(for: "pos") == "transitive verb", "Oxford phrasal verb should extract nested POS without inflection")
 check(oxfordPhrasalVerb?.childBlocks(kind: "sense").first?.childBlocks(kind: "example").first?.firstValue(for: "translation") == "他追赶他们。", "Oxford phrasal verb should extract nested examples")
+let oxfordMakeUp = oxfordEntry.blocks.filter { $0.kind == "phrase" }.first { $0.firstValue(for: "text") == "make up" }
+let oxfordMakeUpSenses = oxfordMakeUp?.childBlocks(kind: "sense") ?? []
+check(oxfordMakeUpSenses.count == 3, "Oxford make up should keep senses flat under one phrasal verb")
+check(oxfordMakeUpSenses[0].firstValue(for: "pos") == "transitive verb", "Oxford make up first sense should inherit transitive POS")
+check(oxfordMakeUpSenses[1].firstValue(for: "pos") == "intransitive verb", "Oxford make up second sense should inherit intransitive POS")
+check(oxfordMakeUpSenses[2].firstValue(for: "pos") == "reflexive verb", "Oxford make up form sense should inherit reflexive POS")
+check(oxfordMakeUpSenses[0].firstValue(for: "definition") == "to compose something", "Oxford make up first definition should remove register and level labels")
+check(oxfordMakeUpSenses[1].firstValue(for: "definition") == "to become friendly again", "Oxford make up second definition should remove level labels")
+check(oxfordMakeUpSenses[2].firstValue(for: "form") == "to make oneself up", "Oxford make up should preserve explicit form labels")
+check(oxfordMakeUpSenses[2].firstValue(for: "definition") == "to apply makeup to oneself", "Oxford make up form sense should keep definition")
+check(oxfordMakeUpSenses[0].childBlocks(kind: "example").first?.firstValue(for: "translation") == "这些部分组成整体。", "Oxford make up first sense should keep examples")
 
 let collinsRule = config.dictionaries["柯林斯高阶英汉双解学习词典"]!
 let collinsHTML = """

@@ -273,6 +273,56 @@ struct AlfredRendererTests {
         #expect(!payload.response.contains("\n  ◆ make up"))
         #expect(!payload.response.contains("\n    invent"))
     }
+
+    @Test func rendererPrefixesPhrasalVerbSenseDefinitionsWithExplicitForms() throws {
+        let entry = DictionaryEntry(
+            word: "make",
+            dictionaryName: "Fixture",
+            blocks: [
+                ExtractedBlock(
+                    kind: "phrase",
+                    fields: ["text": ["make up"]],
+                    blocks: [
+                        ExtractedBlock(kind: "sense", fields: ["pos": ["intransitive verb"], "definition": ["化妆"]]),
+                        ExtractedBlock(
+                            kind: "sense",
+                            fields: ["pos": ["reflexive verb"], "form": ["to make oneself up"], "definition": ["化妆"]]
+                        )
+                    ]
+                )
+            ]
+        )
+
+        let payload = try decodeAlfred(AlfredRenderer.buildJSON(query: "make", entries: [entry]))
+
+        #expect(payload.response.contains("\n1. 化妆\n"))
+        #expect(payload.response.contains("\n2. to make oneself up: 化妆\n"))
+        #expect(payload.response.contains("\n*intransitive verb*\n1. 化妆\n"))
+        #expect(payload.response.contains("\n*reflexive verb*\n2. to make oneself up: 化妆\n"))
+    }
+
+    @Test func rendererDoesNotApplyPhraseHeadingPosToUntaggedSenses() throws {
+        let entry = DictionaryEntry(
+            word: "make",
+            dictionaryName: "Fixture",
+            blocks: [
+                ExtractedBlock(
+                    kind: "phrase",
+                    fields: ["text": ["make do"]],
+                    blocks: [
+                        ExtractedBlock(kind: "sense", fields: ["definition": ["manage with less"]]),
+                        ExtractedBlock(kind: "sense", fields: ["pos": ["verb"], "definition": ["cope"]])
+                    ]
+                )
+            ]
+        )
+
+        let payload = try decodeAlfred(AlfredRenderer.buildJSON(query: "make", entries: [entry]))
+
+        #expect(payload.response.contains("\n**make do**\n"))
+        #expect(!payload.response.contains("**make do** · *verb*"))
+        #expect(payload.response.contains("\n1. manage with less\n*verb*\n2. cope\n"))
+    }
 }
 
 struct EntryDeduperTests {

@@ -210,7 +210,7 @@ public struct AlfredRenderer {
 
         for phrase in phrases {
             guard let text = phrase.firstValue(for: "text"), !text.isEmpty else { continue }
-            let firstPos = phrase.childBlocks(kind: "sense").first?.firstValue(for: "pos")
+            let firstPos = phraseHeadingPos(phrase)
             var heading = "**\(text)**"
             if let firstPos, !firstPos.isEmpty {
                 heading += " · *\(firstPos)*"
@@ -230,14 +230,24 @@ public struct AlfredRenderer {
     private static func appendPhraseSenses(from phrase: ExtractedBlock, to lines: inout [String]) {
         let senses = phrase.childBlocks(kind: "sense")
         var visibleIndex = 1
+        let shouldRenderPosGroups = phraseHeadingPos(phrase) == nil
+        var previousPos: String?
 
         for sense in senses {
+            let pos = sense.firstValue(for: "pos")
+            if shouldRenderPosGroups, pos != previousPos {
+                if let pos, !pos.isEmpty {
+                    lines.append("*\(pos)*")
+                }
+            }
+            previousPos = pos
+
             let examples = sense.childBlocks(kind: "example")
             let explicitDefinition = sense.firstValue(for: "definition") ?? sense.firstValue(for: "text")
             let promotedDefinition = explicitDefinition == nil
                 ? examples.first.map(exampleLine)
                 : nil
-            let definition = explicitDefinition ?? promotedDefinition
+            let definition = phraseSenseDefinition(form: sense.firstValue(for: "form"), definition: explicitDefinition ?? promotedDefinition)
             let examplesToRender = promotedDefinition == nil
                 ? examples
                 : Array(examples.dropFirst())
@@ -248,6 +258,22 @@ public struct AlfredRenderer {
             }
             appendNestedExamples(examplesToRender, to: &lines)
         }
+    }
+
+    private static func phraseHeadingPos(_ phrase: ExtractedBlock) -> String? {
+        let sensePos = phrase.childBlocks(kind: "sense").map { $0.firstValue(for: "pos") }
+        guard !sensePos.isEmpty, sensePos.allSatisfy({ ($0 ?? "").isEmpty == false }) else {
+            return nil
+        }
+
+        let distinctPos = sensePos.compactMap { $0 }.removingDuplicates()
+        return distinctPos.count == 1 ? distinctPos.first : nil
+    }
+
+    private static func phraseSenseDefinition(form: String?, definition: String?) -> String? {
+        guard let definition, !definition.isEmpty else { return form }
+        guard let form, !form.isEmpty, form != definition else { return definition }
+        return "\(form): \(definition)"
     }
 
     private static func appendFlatExamples(from block: ExtractedBlock, to lines: inout [String]) {

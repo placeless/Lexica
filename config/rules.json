@@ -67,6 +67,7 @@
             ".reg",
             ".gp",
             ".ind",
+            ".lev",
             "audio",
             ".co",
             ".ty_pinyin"
@@ -86,9 +87,15 @@
                 ".ind",
                 "audio",
                 ".co",
-                ".ty_pinyin"
+                ".ty_pinyin",
+                ".fld",
+                ".lev"
               ],
               "fields": {
+                "form": [
+                  "self .frm",
+                  "closest(.gramb) .frm"
+                ],
                 "pos": [
                   "self .ps",
                   "closest(.gramb) .ps",
