@@ -42,8 +42,9 @@ public struct EntryParser {
     ) throws -> DictionaryEntry? {
         guard let sequentialRule = rule.sequential else { return nil }
 
-        let fields = try extractFields(rule.fields, context: FieldContext(document: document, element: nil, cleanedElement: nil))
+        var fields = try extractFields(rule.fields, context: FieldContext(document: document, element: nil, cleanedElement: nil))
         var blocks: [ExtractedBlock] = []
+        var headwordOverride: String?
         var currentPos: String?
         var currentDefinition: String?
         var currentExamples: [ExtractedBlock] = []
@@ -113,8 +114,15 @@ public struct EntryParser {
         flushSense()
         blocks += try parseSequentialPhrases(in: contentRoot, rule: sequentialRule)
 
+        if blocks.isEmpty, let tableIndex = try parseSequentialTableIndex(document: document) {
+            fields.merge(tableIndex.fields) { existing, _ in existing }
+            blocks = tableIndex.blocks
+            headwordOverride = tableIndex.headword
+        }
+
         guard !fields.isEmpty || !blocks.isEmpty else { return nil }
-        let headword = try extractHeadword(from: document, rule: rule) ?? word
+        let configuredHeadword = try extractHeadword(from: document, rule: rule)
+        let headword = headwordOverride ?? configuredHeadword ?? word
         return DictionaryEntry(word: headword, dictionaryName: dictionaryName, fields: fields, blocks: blocks)
     }
 
@@ -265,6 +273,88 @@ public struct EntryParser {
 
         flushSense()
         return senses
+    }
+
+    private func parseSequentialTableIndex(document: Document) throws -> SequentialTableIndexResult? {
+        let characterMarkers = try document.select("span.ct").array()
+        guard !characterMarkers.isEmpty else { return nil }
+
+        var fields: [String: [String]] = [:]
+        let pinyin = try clean(document.select("span.py").first()?.text() ?? "")
+        if !pinyin.isEmpty {
+            fields["pinyin"] = [pinyin]
+        }
+
+        let headword = try clean(document.select("h1").first()?.text() ?? "")
+        var blocks: [ExtractedBlock] = []
+
+        for marker in characterMarkers {
+            let character = try cleanTableIndexCharacter(marker.text())
+            guard !character.isEmpty else { continue }
+            guard let table = try nextSiblingElement(after: marker, matching: "table") else { continue }
+
+            let phrases = try table.select("td").array().compactMap(parseTableIndexPhrase)
+            guard !phrases.isEmpty else { continue }
+
+            blocks.append(ExtractedBlock(
+                kind: "sense",
+                fields: ["definition": [character]],
+                blocks: phrases
+            ))
+        }
+
+        guard !blocks.isEmpty else { return nil }
+        return SequentialTableIndexResult(
+            headword: headword.isEmpty ? nil : headword,
+            fields: fields,
+            blocks: blocks
+        )
+    }
+
+    private func parseTableIndexPhrase(_ cell: Element) throws -> ExtractedBlock? {
+        let cellText = try clean(cell.text())
+        guard !cellText.isEmpty else { return nil }
+
+        let linkText = try clean(cell.select("a").first()?.text() ?? "")
+        let parts = cellText.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        let term = clean(String(parts.first ?? ""))
+        let definition: String
+
+        if !linkText.isEmpty {
+            definition = linkText
+        } else if parts.count > 1 {
+            definition = clean(String(parts[1]))
+        } else {
+            definition = ""
+        }
+
+        guard !term.isEmpty, !definition.isEmpty else { return nil }
+        return ExtractedBlock(
+            kind: "phrase",
+            fields: [
+                "text": [term],
+                "definition": [definition]
+            ]
+        )
+    }
+
+    private func cleanTableIndexCharacter(_ text: String) -> String {
+        clean(text)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func nextSiblingElement(after element: Element, matching selector: String) throws -> Element? {
+        guard let parent = element.parent() else { return nil }
+        let siblings = parent.children().array()
+        guard let index = siblings.firstIndex(where: { $0 === element }) else { return nil }
+
+        for sibling in siblings.dropFirst(index + 1) {
+            if elementMatches(sibling, selector) {
+                return sibling
+            }
+        }
+        return nil
     }
 
     private func extractSequentialExample(
@@ -461,6 +551,12 @@ private struct BlockCandidate {
     let rule: BlockRule
     let element: Element
     let ruleIndex: Int
+}
+
+private struct SequentialTableIndexResult {
+    let headword: String?
+    let fields: [String: [String]]
+    let blocks: [ExtractedBlock]
 }
 
 private struct FieldSourceExpression {

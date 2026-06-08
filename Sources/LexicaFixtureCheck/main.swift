@@ -158,6 +158,38 @@ check(spanishPhrase?.childBlocks(kind: "sense").first?.firstValue(for: "definiti
 check(spanishPhrase?.childBlocks(kind: "sense").first?.childBlocks(kind: "example").first?.firstValue(for: "translation") == "他飞快地出去了。", "Spanish phrase should extract nested example")
 check(spanishEntry.fields["conjugation"] == ["corro corres corre"], "Spanish entry should extract conjugation field")
 
+let spanishPinyinHTML = """
+<d:entry d:title="kaoxiang#">
+  <h1>kaoxiang#</h1>
+  <span class="py">kaoxiang</span>
+  <a href="#烤"> 烤 </a>
+  <a href="#箱"> 箱 </a>
+  <span id="烤"> </span> <span class="ct">[烤] </span>
+  <table>
+    <tr>
+      <td>烤: <a href="x-dictionary:d:asar">asar (tr.)</a></td>
+      <td>烤箱: <a href="x-dictionary:d:horno">horno (m.)</a></td>
+      <td> </td>
+    </tr>
+  </table>
+  <span id="箱"> </span> <span class="ct">[箱] </span>
+  <table>
+    <tr>
+      <td>箱: <a href="x-dictionary:d:caja">caja (f.)</a></td>
+    </tr>
+  </table>
+</d:entry>
+"""
+let spanishPinyinEntry = try parser.parse(html: spanishPinyinHTML, word: "kaoxiang#", dictionaryName: "Español-Chino", rule: spanishRule)!
+let spanishPinyinSenses = spanishPinyinEntry.blocks.filter { $0.kind == "sense" }
+check(spanishPinyinEntry.word == "kaoxiang#", "Spanish pinyin table parser should use h1 as headword")
+check(spanishPinyinEntry.fields["pinyin"] == ["kaoxiang"], "Spanish pinyin table parser should extract pinyin")
+check(spanishPinyinSenses.count == 2, "Spanish pinyin table parser should group rows by Chinese character")
+check(spanishPinyinSenses[0].firstValue(for: "definition") == "烤", "Spanish pinyin table parser should strip character brackets")
+check(spanishPinyinSenses[0].childBlocks(kind: "phrase").count == 2, "Spanish pinyin table parser should emit table cells as phrases")
+check(spanishPinyinSenses[0].childBlocks(kind: "phrase")[1].firstValue(for: "text") == "烤箱", "Spanish pinyin table parser should keep the Chinese phrase")
+check(spanishPinyinSenses[0].childBlocks(kind: "phrase")[1].firstValue(for: "definition") == "horno (m.)", "Spanish pinyin table parser should keep the Spanish translation")
+
 let fallbackRule = ExtractionRule(
     mode: .container,
     headword: nil,
